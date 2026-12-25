@@ -1,0 +1,24 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Backend::system">
+                    <resource id="Magento_Backend::tools">
+                        <resource id="KramKit_Webhooks::webhooks" title="KramKit Webhooks" translate="title" sortOrder="72">
+                            <resource id="KramKit_Webhooks::view" title="View endpoints and delivery history" translate="title"/>
+                            <resource id="KramKit_Webhooks::manage" title="Configure endpoints and queue tests" translate="title"/>
+                            <resource id="KramKit_Webhooks::retry" title="Retry and cancel deliveries" translate="title"/>
+                            <resource id="KramKit_Webhooks::settings" title="Configure cart tracking and alert recipients" translate="title"/>
+                            <resource id="KramKit_Webhooks::redeliver" title="Redeliver successful requests" translate="title"/>
+                            <resource id="KramKit_Webhooks::bindings" title="Map Magento events to webhook topics" translate="title"/>
+                            <resource id="KramKit_Webhooks::modify" title="Configure signed cart and order changes" translate="title"/>
+                            <resource id="KramKit_Webhooks::validate" title="Manage validation rules and view decisions" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

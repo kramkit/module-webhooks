@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_webhooks" translate="label" sortOrder="720" showInDefault="1" showInWebsite="1" showInStore="1">
+            <label>KramKit Webhooks</label>
+            <tab>service</tab>
+            <resource>KramKit_Webhooks::settings</resource>
+            <group id="cart" translate="label" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                <label>Abandoned Cart Events</label>
+                <field id="enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Track Cart Activity</label>
+                    <comment>Subscribe an enabled endpoint to Cart abandoned or Cart recovered. Tracking starts on a new cart save and sends no customer contact details.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="inactivity_minutes" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" showInStore="1">
+                    <label>Minutes of Inactivity</label>
+                    <comment>Enter 1 to 10,080 minutes. Magento cron checks inactive carts every minute.</comment>
+                    <validate>required-entry validate-digits validate-digits-range digits-range-1-10080</validate>
+                    <backend_model>KramKit\Webhooks\Model\CartWindow</backend_model>
+                    <depends><field id="enabled">1</field></depends>
+                </field>
+            </group>
+            <group id="alerts" translate="label" sortOrder="20" showInDefault="1" showInWebsite="0" showInStore="0">
+                <label>Delivery Alerts</label>
+                <field id="email_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Send Email Alerts</label>
+                    <comment>Also send Admin inbox alerts to the designated operator. The endpoint alert setting and cooldown apply.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="recipient_email" translate="label" type="text" sortOrder="20" showInDefault="1">
+                    <label>Recipient Email</label>
+                    <validate>required-entry validate-email</validate>
+                    <backend_model>KramKit\Webhooks\Model\AlertRecipient</backend_model>
+                    <depends><field id="email_enabled">1</field></depends>
+                </field>
+                <field id="sender_identity" translate="label" type="select" sortOrder="30" showInDefault="1">
+                    <label>Sender</label>
+                    <source_model>Magento\Config\Model\Config\Source\Email\Identity</source_model>
+                    <depends><field id="email_enabled">1</field></depends>
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

@@ -1,0 +1,61 @@
+<?php
+/** @var \KramKit\Webhooks\Block\Adminhtml\Operations $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$settings = $block->values();
+?>
+<fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+    <legend><?= $escaper->escapeHtml(__('Delivery and recovery')) ?></legend>
+    <p class="kk-webhooks-hint">
+        <?= $escaper->escapeHtml(__(
+            'Website, store, source and stock filters must all match. A missing inventory field excludes that message. '
+            . 'Global stock events require all store views and all websites.'
+        )) ?>
+    </p>
+    <div class="kk-webhooks-form-grid">
+        <label class="kk-webhooks-field">
+            <?= $escaper->escapeHtml(__('Website')) ?>
+            <select class="admin__control-select" name="settings[website_id]">
+                <option value="0"><?= $escaper->escapeHtml(__('All websites')) ?></option>
+                <?php foreach ($block->websites() as $website): ?>
+                    <option value="<?= (int)$website->getId() ?>"
+                        <?= (int)$website->getId() === (int)$settings['website_id'] ? 'selected' : '' ?>>
+                        <?= $escaper->escapeHtml($website->getName()) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+        </label>
+        <label class="kk-webhooks-field"><?= $escaper->escapeHtml(__('Inventory source code (blank for any)')) ?>
+            <input type="text" class="admin__control-text" maxlength="32" name="settings[source_code]"
+                   value="<?= $escaper->escapeHtmlAttr($settings['source_code']) ?>">
+        </label>
+        <?php foreach ([
+            'stock_id' => [__('Stock ID (0 for any)'), 0, 2147483647],
+            'rate' => [__('Requests per UTC minute (0 for unlimited)'), 0, 60000],
+            'parallel' => [__('Concurrent attempts per endpoint'), 1, 50],
+            'attempt_limit' => [__('Attempts per cycle'), 1, 10],
+            'threshold' => [__('Failures before automatic pause (0 to disable)'), 0, 1000],
+            'cooldown' => [__('Automatic pause in seconds'), 10, 86400],
+        ] as $key => [$label, $min, $max]): ?>
+            <label class="kk-webhooks-field"><?= $escaper->escapeHtml($label) ?>
+                <input type="number" class="admin__control-text" name="settings[<?= $escaper->escapeHtmlAttr($key) ?>]"
+                       min="<?= (int)$min ?>" max="<?= (int)$max ?>" value="<?= (int)$settings[$key] ?>" required>
+            </label>
+        <?php endforeach; ?>
+        <?php foreach (['alert' => __('Notify the Admin inbox of failures and backlog'),
+            'auto_reconcile' => __('Reconcile missing new orders automatically')] as $key => $label): ?>
+            <label class="kk-webhooks-check">
+                <input type="hidden" name="settings[<?= $escaper->escapeHtmlAttr($key) ?>]" value="0">
+                <input type="checkbox" name="settings[<?= $escaper->escapeHtmlAttr($key) ?>]" value="1"
+                    <?= $settings[$key] ? 'checked' : '' ?>>
+                <?= $escaper->escapeHtml($label) ?>
+            </label>
+        <?php endforeach; ?>
+    </div>
+    <p class="kk-webhooks-hint">
+        <?= $escaper->escapeHtml(__(
+            'Reconciliation checks orders created after activation and uses current order values. '
+            . 'Changing routing, conditions or payload design cancels pending and failed deliveries. '
+            . 'Drain the queue first.'
+        )) ?>
+    </p>
+</fieldset>

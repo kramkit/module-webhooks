@@ -1,0 +1,152 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Authentication $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$auth = $block->getAuthentication();
+$type = $auth['auth_type'];
+$methods = [
+    'none' => __('HMAC signing only'),
+    'bearer' => __('Bearer token'),
+    'basic' => __('HTTP Basic'),
+    'api_key' => __('API key header'),
+    'oauth2' => __('OAuth 2.0 client credentials'),
+];
+$fields = [
+    'bearer' => [
+        'bearer' => [__('Bearer Token'), 'password', 1024],
+    ],
+    'basic' => [
+        'basic_username' => [__('Username'), 'text', 256],
+        'basic_password' => [__('Password'), 'password', 1024],
+    ],
+    'api_key' => [
+        'api_key_header' => [__('Header Name'), 'text', 64],
+        'api_key' => [__('API Key'), 'password', 1024],
+    ],
+    'oauth2' => [
+        'oauth_token_url' => [__('Public HTTPS Token URL'), 'url', 2048],
+        'oauth_client_id' => [__('Client ID'), 'text', 512],
+        'oauth_client_secret' => [__('Client Secret'), 'password', 1024],
+        'oauth_scope' => [__('Scope (Optional)'), 'text', 1024],
+    ],
+];
+?>
+<div class="kk-webhooks-field kk-webhooks-field-wide">
+    <label class="kk-webhooks-field-label" for="kk-endpoint-auth-type">
+        <?= $escaper->escapeHtml(__('Authentication Method')) ?>
+    </label>
+    <select class="admin__control-select" id="kk-endpoint-auth-type" name="auth_type"
+            aria-describedby="kk-endpoint-auth-help">
+        <?php foreach ($methods as $value => $label): ?>
+            <option value="<?= $escaper->escapeHtmlAttr($value) ?>" <?= $value === $type ? 'selected' : '' ?>>
+                <?= $escaper->escapeHtml($label) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+    <p class="kk-webhooks-hint" id="kk-endpoint-auth-help">
+        <?= $escaper->escapeHtml(__(
+            'Open the settings for the selected method. Leave saved fields blank to keep them. '
+            . 'Changing the delivery URL requires new credentials and custom header values.'
+        )) ?>
+    </p>
+</div>
+<?php foreach ($fields as $method => $methodFields): ?>
+    <details class="kk-webhooks-field kk-webhooks-field-wide" <?= $type === $method ? 'open' : '' ?>>
+        <summary class="kk-webhooks-field-label"><?= $escaper->escapeHtml($methods[$method]) ?></summary>
+        <div class="kk-webhooks-form-grid">
+            <?php foreach ($methodFields as $name => [$label, $inputType, $maxLength]): ?>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-auth-<?= $escaper->escapeHtmlAttr($name) ?>">
+                        <?= $escaper->escapeHtml($label) ?>
+                    </label>
+                    <input class="admin__control-text" type="<?= $escaper->escapeHtmlAttr($inputType) ?>"
+                           id="kk-auth-<?= $escaper->escapeHtmlAttr($name) ?>"
+                           name="<?= $escaper->escapeHtmlAttr($name) ?>" maxlength="<?= (int)$maxLength ?>"
+                           autocomplete="<?= $inputType === 'password' ? 'new-password' : 'off' ?>" spellcheck="false">
+                </div>
+            <?php endforeach; ?>
+            <?php if ($method === 'bearer' && $auth['has_bearer']): ?>
+                <label class="kk-webhooks-check kk-webhooks-check-inline">
+                    <input type="checkbox" name="clear_bearer" value="1">
+                    <span><?= $escaper->escapeHtml(__('Remove the saved bearer token')) ?></span>
+                </label>
+            <?php elseif ($method === 'oauth2'): ?>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-auth-oauth-client-auth">
+                        <?= $escaper->escapeHtml(__('OAuth Client Authentication')) ?>
+                    </label>
+                    <select class="admin__control-select" id="kk-auth-oauth-client-auth" name="oauth_client_auth">
+                        <option value="client_secret_basic"
+                            <?= $auth['oauth_client_auth'] === 'client_secret_basic' ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('HTTP Basic Authorization header')) ?>
+                        </option>
+                        <option value="client_secret_post"
+                            <?= $auth['oauth_client_auth'] === 'client_secret_post' ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Client credentials in the POST body')) ?>
+                        </option>
+                    </select>
+                </div>
+                <?php if ($type === 'oauth2'): ?>
+                    <label class="kk-webhooks-check kk-webhooks-check-inline">
+                        <input type="checkbox" name="clear_oauth_scope" value="1">
+                        <span><?= $escaper->escapeHtml(__('Clear the saved scope')) ?></span>
+                    </label>
+                <?php endif; ?>
+            <?php endif; ?>
+        </div>
+        <?php if ($method === 'bearer'): ?>
+            <p class="kk-webhooks-hint">
+                <?= $escaper->escapeHtml(__('Enter the token without the Bearer prefix.')) ?>
+            </p>
+        <?php elseif ($method === 'oauth2'): ?>
+            <p class="kk-webhooks-hint">
+                <?= $escaper->escapeHtml(__(
+                    'Enter scope names separated by spaces. '
+                    . 'Changing the token URL or client ID requires a new client secret.'
+                )) ?>
+            </p>
+        <?php endif; ?>
+    </details>
+<?php endforeach; ?>
+<details class="kk-webhooks-field kk-webhooks-field-wide" <?= $auth['header_count'] > 0 ? 'open' : '' ?>>
+    <summary class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Custom Headers')) ?></summary>
+    <p class="kk-webhooks-hint">
+        <?= $escaper->escapeHtml(__(
+            'Add up to five headers for the webhook receiver. Leave a saved row blank to retain it. '
+            . 'Enter a new value when renaming its header.'
+        )) ?>
+    </p>
+    <?php for ($index = 0; $index < \KramKit\Webhooks\Model\Http\AuthConfig::MAX_CUSTOM_HEADERS; $index++): ?>
+        <fieldset class="kk-webhooks-field">
+            <legend class="kk-webhooks-field-label">
+                <?= $escaper->escapeHtml($index < $auth['header_count']
+                    ? __('Saved Header %1', $index + 1) : __('Header %1', $index + 1)) ?>
+            </legend>
+            <div class="kk-webhooks-form-grid">
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-custom-name-<?= (int)$index ?>">
+                        <?= $escaper->escapeHtml(__('Name')) ?>
+                    </label>
+                    <input class="admin__control-text" type="text" id="kk-custom-name-<?= (int)$index ?>"
+                           name="custom_headers[<?= (int)$index ?>][name]" maxlength="64"
+                           autocomplete="off" spellcheck="false">
+                </div>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-custom-value-<?= (int)$index ?>">
+                        <?= $escaper->escapeHtml(__('Value')) ?>
+                    </label>
+                    <input class="admin__control-text" type="password" id="kk-custom-value-<?= (int)$index ?>"
+                           name="custom_headers[<?= (int)$index ?>][value]" maxlength="1024"
+                           autocomplete="new-password" spellcheck="false">
+                </div>
+                <?php if ($index < $auth['header_count']): ?>
+                    <label class="kk-webhooks-check kk-webhooks-check-inline">
+                        <input type="checkbox" name="custom_headers[<?= (int)$index ?>][remove]" value="1">
+                        <span><?= $escaper->escapeHtml(__('Remove this header')) ?></span>
+                    </label>
+                <?php endif; ?>
+            </div>
+        </fieldset>
+    <?php endfor; ?>
+</details>

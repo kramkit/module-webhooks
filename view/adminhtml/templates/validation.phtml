@@ -1,0 +1,515 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Validation $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$rules = $block->getData('rules');
+$editor = $block->getData('editor');
+$history = $block->getData('history');
+$historyId = (int) $block->getData('history_id');
+$events = $block->getValidationEvents();
+$modes = $block->getValidationModes();
+$fields = $block->changeOptions();
+$outcomes = $block->getDecisionOutcomes();
+$stores = $block->getStoreViews();
+$now = gmdate('Y-m-d H:i:s');
+$unknown = __('Unknown');
+?>
+<div class="kk-webhooks">
+    <div class="kk-webhooks-page-actions">
+        <?php if ($block->canView()): ?>
+            <a class="action-default action-secondary"
+               href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/index')) ?>">
+                <?= $escaper->escapeHtml(__('Back to Webhooks')) ?>
+            </a>
+        <?php endif; ?>
+        <?php if ($editor === null): ?>
+            <a class="action-default action-primary" href="<?= $escaper->escapeUrl($block->getValidationUrl([
+                'new' => 1, '_fragment' => 'validation-editor',
+            ])) ?>"><?= $escaper->escapeHtml(__('Add Validation Rule')) ?></a>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($block->getData('bypassed')): ?>
+        <div class="message message-warning" role="status">
+            <?= $escaper->escapeHtml(__(
+                'The deployment emergency switch is active. Cart and order validation requests are suspended.'
+            )) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($editor !== null): ?>
+        <?php $isNew = (int) $editor['validator_id'] === 0; ?>
+        <?php $selectedStore = (int) $editor['store_id']; ?>
+        <section id="validation-editor" class="kk-webhooks-edit" aria-labelledby="validation-editor-title">
+            <h2 id="validation-editor-title">
+                <?= $escaper->escapeHtml($isNew ? __('New Validation Rule') : __('Edit Validation Rule')) ?>
+            </h2>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getValidationUrl()) ?>" autocomplete="off">
+                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="operation" value="save">
+                <input type="hidden" name="validator_id" value="<?= (int) $editor['validator_id'] ?>">
+                <input type="hidden" name="revision" value="<?= (int) $editor['revision'] ?>">
+
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Rule Settings')) ?></legend>
+                    <div class="kk-webhooks-form-grid">
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-name">
+                                <?= $escaper->escapeHtml(__('Name')) ?>
+                            </label>
+                            <input class="admin__control-text" id="kk-validator-name" name="name" type="text"
+                                   value="<?= $escaper->escapeHtmlAttr($editor['name']) ?>" maxlength="100" required>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-event">
+                                <?= $escaper->escapeHtml(__('Action')) ?>
+                            </label>
+                            <select class="admin__control-select" id="kk-validator-event" name="event">
+                                <?php foreach ($events as $event => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($event) ?>"
+                                        <?= $event === $editor['event'] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml(__('%1 (%2)', $label, $event)) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-store">
+                                <?= $escaper->escapeHtml(__('Store Scope')) ?>
+                            </label>
+                            <select class="admin__control-select" id="kk-validator-store" name="store_id" required>
+                                <option value="0" <?= $selectedStore === 0 ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml(__('Global (all store views)')) ?>
+                                </option>
+                                <?php if ($selectedStore > 0 && !isset($stores[$selectedStore])): ?>
+                                    <option value="<?= (int) $selectedStore ?>" selected disabled>
+                                        <?= $escaper->escapeHtml(__('Unavailable store view #%1', $selectedStore)) ?>
+                                    </option>
+                                <?php endif; ?>
+                                <?php foreach ($stores as $storeId => $label): ?>
+                                    <option value="<?= (int) $storeId ?>"
+                                        <?= $storeId === $selectedStore ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-position">
+                                <?= $escaper->escapeHtml(__('Priority')) ?>
+                            </label>
+                            <select class="admin__control-select" id="kk-validator-position" name="position"
+                                    aria-describedby="kk-validator-position-help">
+                                <?php foreach ([1, 2, 3] as $position): ?>
+                                    <option value="<?= (int) $position ?>"
+                                        <?= $position === (int) $editor['position'] ? 'selected' : '' ?>>
+                                        <?= (int) $position ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <p id="kk-validator-position-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__('Choose a unique position for each action and scope.')) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-prefix">
+                                <?= $escaper->escapeHtml(__('SKU Prefix (Optional)')) ?>
+                            </label>
+                            <input class="admin__control-text" type="text" id="kk-validator-prefix" name="sku_prefix"
+                                   value="<?= $escaper->escapeHtmlAttr($editor['sku_prefix']) ?>" maxlength="64"
+                                   aria-describedby="kk-validator-prefix-help">
+                            <p id="kk-validator-prefix-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__(
+                                    'Case-sensitive. Matches the requested cart SKU or a visible order line, '
+                                    . 'including its selected SKUs. Leave blank to match any SKU.'
+                                )) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-timeout">
+                                <?= $escaper->escapeHtml(__('Request Timeout (ms)')) ?>
+                            </label>
+                            <input class="admin__control-text" type="number" id="kk-validator-timeout" name="timeout_ms"
+                                   min="100" max="2000" step="1" value="<?= (int) $editor['timeout_ms'] ?>" required
+                                   aria-describedby="kk-validator-timeout-help">
+                            <p id="kk-validator-timeout-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__('Enter 100–2,000 ms within the shared action budget.')) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field kk-webhooks-field-wide">
+                            <label class="kk-webhooks-field-label" for="kk-validator-mode">
+                                <?= $escaper->escapeHtml(__('Enforcement Mode')) ?>
+                            </label>
+                            <select class="admin__control-select" id="kk-validator-mode" name="mode"
+                                    aria-describedby="kk-validator-mode-help">
+                                <?php foreach ($modes as $mode => $label): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($mode) ?>"
+                                        <?= $mode === $editor['mode'] ? 'selected' : '' ?>>
+                                        <?= $escaper->escapeHtml($label) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                            <ul id="kk-validator-mode-help" class="kk-webhooks-hint kk-webhooks-validator-modes">
+                                <li><?= $escaper->escapeHtml(__('Disabled skips all shopper requests.')) ?></li>
+                                <li><?= $escaper->escapeHtml(__('Observe sends data and allows the action.')) ?></li>
+                                <li>
+                                    <?= $escaper->escapeHtml(__(
+                                        'Fail Open blocks explicit denials and allows the action on technical errors.'
+                                    )) ?>
+                                </li>
+                                <li>
+                                    <?= $escaper->escapeHtml(__(
+                                        'Fail Closed blocks the action on explicit denials or technical errors.'
+                                    )) ?>
+                                </li>
+                            </ul>
+                        </div>
+                    </div>
+                </fieldset>
+
+                <?php if ($block->canModify()): ?>
+                    <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                        <legend><?= $escaper->escapeHtml(__('Signed Response Changes')) ?></legend>
+                        <div class="kk-webhooks-form-grid">
+                            <div class="kk-webhooks-field">
+                                <label for="kk-change-field" class="kk-webhooks-field-label">
+                                    <?= $escaper->escapeHtml(__('Permitted Change')) ?>
+                                </label>
+                                <select class="admin__control-select" name="change_field" id="kk-change-field"
+                                        aria-describedby="kk-change-help">
+                                    <?php foreach ($fields as $value => $option): ?>
+                                        <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                            <?= $value === $editor['change_field'] ? 'selected' : '' ?>>
+                                            <?= $escaper->escapeHtml($option) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <p class="kk-webhooks-hint" id="kk-change-help">
+                                    <?= $escaper->escapeHtml(__(
+                                        'Changes require a signed reply. Test while disabled, then use Observe '
+                                        . 'to check proposals without changing any carts or orders.'
+                                    )) ?>
+                                </p>
+                            </div>
+                            <div class="kk-webhooks-field">
+                                <label for="kk-route-codes" class="kk-webhooks-field-label">
+                                    <?= $escaper->escapeHtml(__('Allowed Fulfillment Routes')) ?>
+                                </label>
+                                <input id="kk-route-codes" class="admin__control-text" name="route_codes"
+                                       type="text" maxlength="660" aria-describedby="kk-routes-help"
+                                       value="<?= $escaper->escapeHtmlAttr($editor['route_codes']) ?>">
+                                <p class="kk-webhooks-hint" id="kk-routes-help">
+                                    <?= $escaper->escapeHtml(__(
+                                        'Only for route assignment. Enter up to 20 comma-separated codes, '
+                                        . 'such as north, south. A route labels the order for fulfillment.'
+                                    )) ?>
+                                </p>
+                            </div>
+                        </div>
+                    </fieldset>
+                <?php elseif (!empty($editor['change_field'])): ?>
+                    <p class="message message-warning">
+                        <?= $escaper->escapeHtml(__('Editing this rule requires permission to configure changes.')) ?>
+                    </p>
+                <?php endif; ?>
+
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Receiver')) ?></legend>
+                    <div class="kk-webhooks-form-grid">
+                        <div class="kk-webhooks-field kk-webhooks-field-wide">
+                            <label class="kk-webhooks-field-label" for="kk-validator-url">
+                                <?= $escaper->escapeHtml(__('HTTPS URL')) ?>
+                            </label>
+                            <input class="admin__control-text" type="password" id="kk-validator-url" name="url"
+                                   autocomplete="new-password" maxlength="2048" aria-describedby="kk-validator-url-help"
+                                <?= $isNew ? 'required' : '' ?>>
+                            <p class="kk-webhooks-hint" id="kk-validator-url-help">
+                                <?= $escaper->escapeHtml($isNew
+                                    ? __('Use a public HTTPS hostname on port 443.')
+                                    : __(
+                                        'The current receiver is on %1. Leave blank to keep the URL. If you enter a '
+                                        . 'new URL, enter a new signing secret and replace or remove any bearer token.',
+                                        $editor['host']
+                                    )) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-secret">
+                                <?= $escaper->escapeHtml(__('Signing Secret')) ?>
+                            </label>
+                            <input class="admin__control-text" type="password" id="kk-validator-secret" name="secret"
+                                   autocomplete="new-password" minlength="32" maxlength="128"
+                                   aria-describedby="kk-validator-secret-help" <?= $isNew ? 'required' : '' ?>>
+                            <p class="kk-webhooks-hint" id="kk-validator-secret-help">
+                                <?= $escaper->escapeHtml($isNew
+                                    ? __('Use 32 to 128 printable ASCII characters without spaces.')
+                                    : __('Use 32 to 128 printable ASCII characters without spaces, or leave blank.')) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-validator-bearer">
+                                <?= $escaper->escapeHtml(__('Bearer Token (Optional)')) ?>
+                            </label>
+                            <input class="admin__control-text" type="password" id="kk-validator-bearer" name="bearer"
+                                   autocomplete="new-password" maxlength="1024"
+                                   aria-describedby="kk-validator-bearer-help">
+                            <p class="kk-webhooks-hint" id="kk-validator-bearer-help">
+                                <?= $escaper->escapeHtml(__('Enter the token without the Bearer prefix.')) ?>
+                            </p>
+                            <?php if (!$isNew): ?>
+                                <label class="kk-webhooks-check kk-webhooks-check-inline">
+                                    <input type="checkbox" name="clear_bearer" value="1">
+                                    <?= $escaper->escapeHtml(__('Remove saved bearer token')) ?>
+                                </label>
+                            <?php endif; ?>
+                        </div>
+                        <p class="kk-webhooks-hint kk-webhooks-field-wide">
+                            <?= $escaper->escapeHtml(__(
+                                'Return HTTP 200 with the original request_id. Use allow, deny or a signed modify '
+                                . 'for the permitted field. Denial codes are stock, region, limit and policy.'
+                            )) ?>
+                        </p>
+                    </div>
+                </fieldset>
+
+                <div class="kk-webhooks-page-actions">
+                    <a class="action-default action-secondary" href="<?= $escaper->escapeUrl($block->getValidationUrl([
+                        '_fragment' => 'validation-rules',
+                    ])) ?>"><?= $escaper->escapeHtml(__('Cancel')) ?></a>
+                    <button class="action-primary" type="submit">
+                        <?= $escaper->escapeHtml(__('Save Validation Rule')) ?>
+                    </button>
+                </div>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <section id="validation-rules" class="kk-webhooks-panel" aria-labelledby="validation-rules-title">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="validation-rules-title"><?= $escaper->escapeHtml(__('Validation Rules')) ?></h2>
+                <p><?= $escaper->escapeHtml(__(
+                    'Enforcing rules run before observations. Within each group, priority 1 runs first, '
+                    . 'with store rules ahead of global rules at the same priority.'
+                )) ?></p>
+                <p><?= $escaper->escapeHtml(__(
+                    'Rules share a 1,500 ms Add to Cart budget or a 2,500 ms Place Order budget. '
+                    . 'These limits also apply across multiple items in one request.'
+                )) ?></p>
+                <p><?= $escaper->escapeHtml(__(
+                    'Send Test sends synthetic data to the saved receiver while the rule stays disabled. '
+                    . 'Disable Now stops an active rule without contacting its receiver.'
+                )) ?></p>
+            </div>
+        </div>
+        <?php if ($rules === []): ?>
+            <p class="kk-webhooks-empty"><?= $escaper->escapeHtml(__('No validation rules configured.')) ?></p>
+        <?php else: ?>
+            <div class="kk-webhooks-table-wrap" role="region" aria-labelledby="validation-rules-title" tabindex="0">
+                <table class="data-grid kk-webhooks-table">
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Rule')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Action')) ?></th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Scope and Priority')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Mode and Timeout')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Receiver Host')) ?></th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('DNS Expiry (UTC)')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Pause Until (UTC)')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($rules as $rule): ?>
+                            <?php $ruleId = (int) $rule['validator_id']; ?>
+                            <?php $disabled = $rule['mode'] === 'disabled'; ?>
+                            <tr>
+                                <th scope="row">
+                                    <a href="<?= $escaper->escapeUrl($block->getValidationUrl([
+                                        'validator_id' => $ruleId, '_fragment' => 'validation-editor',
+                                    ])) ?>"><?= $escaper->escapeHtml($rule['name']) ?></a>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml(__('#%1, Revision %2', $ruleId, $rule['revision'])) ?>
+                                    </span>
+                                </th>
+                                <td>
+                                    <?= $escaper->escapeHtml($events[$rule['event']] ?? $unknown) ?>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml($fields[$rule['change_field']] ?? $unknown) ?>
+                                    </span>
+                                    <?php if ($rule['sku_prefix'] !== ''): ?>
+                                        <span class="kk-webhooks-secondary">
+                                            <?= $escaper->escapeHtml(__('SKU prefix %1', $rule['sku_prefix'])) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <?= $escaper->escapeHtml($block->storeLabel((int) $rule['store_id'])) ?>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml(__('Priority %1', $rule['position'])) ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="kk-webhooks-badge">
+                                        <?= $escaper->escapeHtml($modes[$rule['mode']] ?? $unknown) ?>
+                                    </span>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml(__('%1 ms', $rule['timeout_ms'])) ?>
+                                    </span>
+                                </td>
+                                <td><?= $escaper->escapeHtml($rule['host']) ?></td>
+                                <td class="kk-webhooks-time">
+                                    <?= $escaper->escapeHtml($rule['expires_at'] ?: __('No snapshot')) ?>
+                                    <?php if (!$disabled && $rule['expires_at'] && $rule['expires_at'] <= $now): ?>
+                                        <span class="kk-webhooks-secondary">
+                                            <?= $escaper->escapeHtml(__('Expired')) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td class="kk-webhooks-time">
+                                    <?= $escaper->escapeHtml($rule['blocked_until'] > $now
+                                        ? $rule['blocked_until'] : __('None')) ?>
+                                </td>
+                                <td>
+                                    <div class="kk-webhooks-actions">
+                                        <a href="<?= $escaper->escapeUrl($block->getValidationUrl([
+                                            'history_id' => $ruleId, '_fragment' => 'validation-decisions',
+                                        ])) ?>" aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                            'View decisions for %1',
+                                            $rule['name']
+                                        )) ?>"><?= $escaper->escapeHtml(__('Decisions')) ?></a>
+                                        <?php if ($disabled && !$block->getData('bypassed')): ?>
+                                            <form method="post"
+                                                  action="<?= $escaper->escapeUrl($block->getValidationUrl()) ?>">
+                                                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                                                <input type="hidden" name="operation" value="test">
+                                                <input type="hidden" name="validator_id" value="<?= (int) $ruleId ?>">
+                                                <input type="hidden" name="revision"
+                                                       value="<?= (int) $rule['revision'] ?>">
+                                                <button type="submit" class="action-secondary"
+                                                        aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                                            'Send Test for %1',
+                                                            $rule['name']
+                                                        )) ?>">
+                                                    <?= $escaper->escapeHtml(__('Send Test')) ?>
+                                                </button>
+                                            </form>
+                                        <?php elseif (!$disabled): ?>
+                                            <form method="post"
+                                                  action="<?= $escaper->escapeUrl($block->getValidationUrl()) ?>">
+                                                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                                                <input type="hidden" name="operation" value="disable">
+                                                <input type="hidden" name="validator_id" value="<?= (int) $ruleId ?>">
+                                                <input type="hidden" name="revision"
+                                                       value="<?= (int) $rule['revision'] ?>">
+                                                <button class="action-tertiary kk-webhooks-validator-disable"
+                                                        type="submit"
+                                                        aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                                            'Disable Now for %1',
+                                                            $rule['name']
+                                                        )) ?>">
+                                                    <?= $escaper->escapeHtml(__('Disable Now')) ?>
+                                                </button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section id="validation-decisions" class="kk-webhooks-panel" aria-labelledby="validation-decisions-title">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="validation-decisions-title"><?= $escaper->escapeHtml(__('Recent Validation Decisions')) ?></h2>
+                <p><?= $escaper->escapeHtml($historyId > 0
+                    ? __('Latest 50 decisions for %1.', $rules[$historyId]['name'])
+                    : __('Latest 50 decisions across all rules.')) ?></p>
+            </div>
+            <div class="kk-webhooks-actions">
+                <?php if ($historyId > 0): ?>
+                    <a href="<?= $escaper->escapeUrl($block->getValidationUrl([
+                        '_fragment' => 'validation-decisions',
+                    ])) ?>"><?= $escaper->escapeHtml(__('Show All Rules')) ?></a>
+                <?php endif; ?>
+                <a class="action-default action-secondary" href="<?= $escaper->escapeUrl($block->getValidationUrl([
+                    'history_id' => $historyId, '_fragment' => 'validation-decisions',
+                ])) ?>"><?= $escaper->escapeHtml(__('Refresh Decisions')) ?></a>
+            </div>
+        </div>
+        <?php if ($history === []): ?>
+            <p class="kk-webhooks-empty"><?= $escaper->escapeHtml(__('No validation decisions recorded.')) ?></p>
+        <?php else: ?>
+            <div class="kk-webhooks-table-wrap" role="region" aria-labelledby="validation-decisions-title" tabindex="0">
+                <table class="data-grid kk-webhooks-table">
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Time (UTC)')) ?></th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Rule and Revision')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Action and Store View')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Outcome and Reason')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('HTTP Status')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Duration')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Request ID')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($history as $decision): ?>
+                            <?php $decisionRule = (int) $decision['validator_id']; ?>
+                            <tr>
+                                <td class="kk-webhooks-time"><?= $escaper->escapeHtml($decision['created_at']) ?></td>
+                                <th scope="row">
+                                    <?= $escaper->escapeHtml(
+                                        $rules[$decisionRule]['name'] ?? __('#%1', $decisionRule)
+                                    ) ?>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml(__('Revision %1', $decision['revision'])) ?>
+                                    </span>
+                                </th>
+                                <td>
+                                    <?= $escaper->escapeHtml($events[$decision['event']] ?? $unknown) ?>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml($block->storeLabel((int) $decision['store_id'])) ?>
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="kk-webhooks-badge">
+                                        <?= $escaper->escapeHtml($outcomes[$decision['outcome']] ?? $unknown) ?>
+                                    </span>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml($modes[$decision['mode']] ?? $unknown) ?>
+                                        · <code><?= $escaper->escapeHtml($decision['reason']) ?></code>
+                                    </span>
+                                </td>
+                                <td><?= $escaper->escapeHtml($decision['http_status'] ?: __('No response')) ?></td>
+                                <td class="kk-webhooks-time">
+                                    <?= $escaper->escapeHtml(__('%1 ms', $decision['duration_ms'])) ?>
+                                </td>
+                                <td><code><?= $escaper->escapeHtml($decision['request_id']) ?></code></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>

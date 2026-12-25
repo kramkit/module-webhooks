@@ -1,0 +1,539 @@
+.kk-webhooks {
+    --kk-webhooks-border: #d4d7da;
+    --kk-webhooks-muted: #555f66;
+    --kk-webhooks-surface: #f6f7f8;
+    --kk-webhooks-focus: #007dbd;
+    display: grid;
+    gap: 2.4rem;
+}
+
+.kk-webhooks-metrics {
+    display: grid;
+    gap: 1.2rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+
+.kk-webhooks-metric {
+    align-items: flex-start;
+    background: #fff;
+    border: 1px solid var(--kk-webhooks-border);
+    border-radius: 4px;
+    color: #303030;
+    display: flex;
+    flex-direction: column;
+    gap: .6rem;
+    padding: 1.4rem 1.6rem;
+}
+
+.kk-webhooks-metric:hover,
+.kk-webhooks-metric:focus {
+    background: var(--kk-webhooks-surface);
+    border-color: var(--kk-webhooks-focus);
+    color: #303030;
+    text-decoration: none;
+}
+
+.kk-webhooks-metric strong {
+    font-size: 2.4rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.kk-webhooks-badge {
+    background: #edf0f2;
+    border-radius: 1rem;
+    color: #3f464b;
+    display: inline-block;
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.45;
+    padding: .2rem .8rem;
+    white-space: nowrap;
+}
+
+.kk-webhooks-status-pending,
+.kk-webhooks-status-sending {
+    background: #e5f1fb;
+    color: #144f76;
+}
+
+.kk-webhooks-status-retry {
+    background: #fff0d4;
+    color: #704700;
+}
+
+.kk-webhooks-status-delivered {
+    background: #e0f2e6;
+    color: #22603b;
+}
+
+.kk-webhooks-status-failed {
+    background: #fde9e7;
+    color: #9a3027;
+}
+
+.kk-webhooks-panel {
+    background: #fff;
+    border: 1px solid var(--kk-webhooks-border);
+    border-radius: 4px;
+    min-width: 0;
+}
+
+.kk-webhooks-panel-header {
+    align-items: flex-start;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.2rem;
+    justify-content: space-between;
+    padding: 1.8rem 2rem;
+}
+
+.kk-webhooks-panel-header h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    margin: 0;
+}
+
+.kk-webhooks-panel-header p,
+.kk-webhooks-hint {
+    color: var(--kk-webhooks-muted);
+    font-size: 1.3rem;
+    margin: .5rem 0 0;
+}
+
+.kk-webhooks-table-wrap {
+    max-width: 100%;
+    overflow: auto;
+}
+
+.kk-webhooks-table-wrap:focus-visible {
+    outline: 2px solid var(--kk-webhooks-focus);
+    outline-offset: -2px;
+}
+
+.kk-webhooks-table {
+    margin: 0;
+}
+
+.kk-webhooks-table tbody tr:nth-child(even) {
+    background: var(--kk-webhooks-surface);
+}
+
+.kk-webhooks-table tbody th,
+.kk-webhooks-table tbody td {
+    border-bottom: 1px solid var(--kk-webhooks-border);
+    overflow-wrap: anywhere;
+    padding: 1.2rem 1.4rem;
+    text-align: left;
+    vertical-align: top;
+}
+
+.kk-webhooks .data-grid.kk-webhooks-table tbody th[scope="row"] {
+    background: #fff;
+    border: 1px solid var(--kk-webhooks-border);
+    color: #303030;
+    font-weight: 400;
+    text-transform: none;
+}
+
+.kk-webhooks .data-grid.kk-webhooks-table tbody th[scope="row"] a {
+    color: #005b8f;
+    text-decoration: underline;
+}
+
+.kk-webhooks-secondary {
+    color: var(--kk-webhooks-muted);
+    display: block;
+    font-size: 1.2rem;
+    margin-top: .3rem;
+}
+
+.kk-webhooks-break {
+    overflow-wrap: anywhere;
+}
+
+.kk-webhooks-topics {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kk-webhooks-topics li + li {
+    margin-top: .35rem;
+}
+
+.kk-webhooks-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem 1.3rem;
+}
+
+.kk-webhooks-actions form,
+.kk-webhooks-page-actions form {
+    margin: 0;
+}
+
+.kk-webhooks-actions .action-tertiary {
+    padding: 0;
+    white-space: nowrap;
+}
+
+.kk-webhooks-filters {
+    align-items: flex-end;
+    background: var(--kk-webhooks-surface);
+    border-top: 1px solid var(--kk-webhooks-border);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem 1.4rem;
+    padding: 1.4rem 2rem;
+}
+
+.kk-webhooks-filters > a {
+    align-self: flex-end;
+    padding: .7rem 0;
+}
+
+.kk-webhooks-filter {
+    display: grid;
+    gap: .4rem;
+    min-width: 0;
+}
+
+.kk-webhooks-filter label {
+    font-size: 1.3rem;
+    font-weight: 600;
+}
+
+.kk-webhooks-filter select {
+    max-width: 27rem;
+    min-width: 14rem;
+    width: 100%;
+}
+
+.kk-webhooks-pager {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    justify-content: space-between;
+    padding: 1.4rem 2rem;
+}
+
+.kk-webhooks-empty {
+    background: var(--kk-webhooks-surface);
+    border-top: 1px solid var(--kk-webhooks-border);
+    color: var(--kk-webhooks-muted);
+    margin: 0;
+    padding: 1.6rem 2rem;
+}
+
+.kk-webhooks-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.kk-webhooks-page-actions {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.kk-webhooks-page-actions > a:first-child {
+    margin-right: auto;
+}
+
+.kk-webhooks-edit {
+    max-width: 100rem;
+}
+
+.kk-webhooks-edit form {
+    display: grid;
+    gap: 2rem;
+}
+
+.kk-webhooks-fieldset {
+    margin: 0;
+    padding: 1.5rem 2rem 2rem;
+}
+
+.kk-webhooks-fieldset > legend {
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin: 0;
+    padding: 0 .7rem;
+}
+
+.kk-webhooks-form-grid {
+    display: grid;
+    gap: 1.8rem 2rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.kk-webhooks-field-wide {
+    grid-column: 1 / -1;
+}
+
+.kk-webhooks-field {
+    min-width: 0;
+}
+
+.kk-webhooks-field-label {
+    display: block;
+    font-weight: 600;
+    margin: 0 0 .6rem;
+}
+
+.kk-webhooks-field .admin__control-text,
+.kk-webhooks-field .admin__control-select {
+    max-width: 100%;
+    width: 100%;
+}
+
+.kk-webhooks-check-group {
+    border: 0;
+    margin: 0;
+    min-width: 0;
+    padding: 0;
+}
+
+.kk-webhooks-check-group .kk-webhooks-hint {
+    margin: 0 0 1rem;
+}
+
+.kk-webhooks-check-grid {
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+}
+
+.kk-webhooks-check {
+    align-items: flex-start;
+    background: var(--kk-webhooks-surface);
+    border: 1px solid var(--kk-webhooks-border);
+    border-radius: 4px;
+    cursor: pointer;
+    display: flex;
+    gap: .8rem;
+    padding: 1rem;
+}
+
+.kk-webhooks-check input {
+    flex: 0 0 auto;
+    margin-top: .3rem;
+}
+
+.kk-webhooks-check-inline {
+    background: transparent;
+    border: 0;
+    padding: 1rem 0 0;
+}
+
+.kk-webhooks-details {
+    border-top: 1px solid var(--kk-webhooks-border);
+    display: grid;
+    gap: 1.4rem 2rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr));
+    margin: 0;
+    padding: 1.8rem 2rem;
+}
+
+.kk-webhooks-details dt {
+    font-weight: 600;
+    margin-bottom: .3rem;
+}
+
+.kk-webhooks-details dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.kk-webhooks-analytics {
+    border-top: 1px solid var(--kk-webhooks-border);
+    display: grid;
+    gap: 1.8rem;
+    padding: 1.8rem 2rem;
+}
+
+.kk-webhooks-periods {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .6rem;
+}
+
+.kk-webhooks-periods [aria-current="true"] {
+    background: #e5f1fb;
+    border-color: #005b8f;
+    color: #144f76;
+}
+
+.kk-webhooks-periods a:focus-visible,
+.kk-webhooks-chart-scroll:focus-visible {
+    outline: 2px solid var(--kk-webhooks-focus);
+    outline-offset: 2px;
+}
+
+.kk-webhooks-summary {
+    display: grid;
+    gap: .8rem;
+    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+    margin: 0;
+}
+
+.kk-webhooks-summary > div {
+    background: var(--kk-webhooks-surface);
+    border: 1px solid var(--kk-webhooks-border);
+    border-radius: 4px;
+    padding: 1rem 1.4rem;
+}
+
+.kk-webhooks-summary dt {
+    color: var(--kk-webhooks-muted);
+    font-weight: 600;
+}
+
+.kk-webhooks-summary dd {
+    font-variant-numeric: tabular-nums;
+    margin: .4rem 0 0;
+    overflow-wrap: anywhere;
+}
+
+.kk-webhooks-attempt-summary dd {
+    font-size: 2rem;
+    font-weight: 600;
+}
+
+.kk-webhooks-chart {
+    margin: 0;
+    min-width: 0;
+}
+
+.kk-webhooks-chart figcaption {
+    font-size: 1.5rem;
+    font-weight: 600;
+    margin-bottom: .8rem;
+}
+
+.kk-webhooks-chart-scroll[tabindex] {
+    max-height: 32rem;
+    overflow: auto;
+}
+
+.kk-webhooks-chart table {
+    border-collapse: separate;
+    border-spacing: 0;
+    font-variant-numeric: tabular-nums;
+    width: 100%;
+}
+
+.kk-webhooks-chart th,
+.kk-webhooks-chart td {
+    border-bottom: 1px solid var(--kk-webhooks-border);
+    padding: .6rem .8rem;
+    text-align: end;
+}
+
+.kk-webhooks-chart th:first-child {
+    text-align: start;
+}
+
+.kk-webhooks-chart thead th {
+    background: var(--kk-webhooks-surface);
+    position: sticky;
+    top: 0;
+}
+
+.kk-webhooks-chart td:nth-child(2) {
+    width: 65%;
+}
+
+.kk-webhooks-attempt-volume {
+    align-items: center;
+    display: grid;
+    gap: .6rem;
+    grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.kk-webhooks-attempt-volume meter {
+    width: 100%;
+}
+
+.kk-webhooks-attempt-volume > span {
+    min-width: 4ch;
+}
+
+.kk-webhooks-attempt-volume meter::-webkit-meter-optimum-value {
+    background: #007dbd;
+}
+
+.kk-webhooks-attempt-volume meter::-moz-meter-bar {
+    background: #007dbd;
+}
+
+.kk-webhooks-health {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.kk-webhooks-health > li + li {
+    border-top: 1px solid var(--kk-webhooks-border);
+    margin-top: .8rem;
+    padding-top: .8rem;
+}
+
+.kk-webhooks-health ul {
+    color: var(--kk-webhooks-muted);
+    list-style: disc;
+    margin: .5rem 0 0 2rem;
+}
+
+.kk-webhooks-test {
+    display: grid;
+    gap: .5rem;
+    max-width: 26rem;
+}
+
+.kk-webhooks-test label {
+    font-weight: 600;
+}
+
+.kk-webhooks-test .action-tertiary {
+    justify-self: start;
+}
+
+.kk-webhooks-validator-modes {
+    padding-inline-start: 1.8rem;
+}
+
+.kk-webhooks-actions .kk-webhooks-validator-disable {
+    color: #9a3027;
+}
+
+.kk-webhooks-actions .kk-webhooks-validator-disable:hover,
+.kk-webhooks-actions .kk-webhooks-validator-disable:focus-visible {
+    color: #722117;
+    text-decoration: underline;
+}
+
+@media (max-width: 767px) {
+    .kk-webhooks-metrics {
+        grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    }
+
+    .kk-webhooks-filters,
+    .kk-webhooks-panel-header,
+    .kk-webhooks-pager,
+    .kk-webhooks-fieldset,
+    .kk-webhooks-analytics,
+    .kk-webhooks-details {
+        padding-left: 1.2rem;
+        padding-right: 1.2rem;
+    }
+
+    .kk-webhooks-form-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -1,0 +1,24 @@
+.kk-webhooks .kk-webhooks-binding-code {
+    display: block;
+    font-family: ui-monospace, monospace;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+    width: 100%;
+}
+
+.kk-webhooks pre.kk-webhooks-binding-code {
+    background: var(--kk-webhooks-surface);
+    margin: .8rem 0 0;
+    padding: 1rem;
+}
+
+.kk-webhooks #event-bindings summary {
+    color: #005b9b;
+    cursor: pointer;
+    margin-top: .7rem;
+}
+
+.kk-webhooks .kk-webhooks-bindings-controls .kk-webhooks-check {
+    max-width: 28rem;
+}

@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="Magento\Quote\Model\Quote">
+        <plugin name="kramkit_webhooks_validate_cart" type="KramKit\Webhooks\Plugin\ValidateCart" sortOrder="10"/>
+    </type>
+    <type name="Magento\Quote\Model\QuoteManagement">
+        <plugin name="kramkit_webhooks_validate_order" type="KramKit\Webhooks\Plugin\ValidateOrder" sortOrder="10"/>
+    </type>
+</config>

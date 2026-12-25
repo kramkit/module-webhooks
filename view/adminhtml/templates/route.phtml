@@ -1,0 +1,15 @@
+<?php
+declare(strict_types=1);
+
+/** @var \Magento\Sales\Block\Adminhtml\Order\AbstractOrder $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$route = $block->getOrder()->getData('kramkit_fulfillment_route');
+?>
+<?php if (is_string($route) && $route !== ''): ?>
+    <section class="admin__page-section">
+        <div class="admin__page-section-title">
+            <span class="title"><?= $escaper->escapeHtml(__('Fulfillment Route')) ?></span>
+        </div>
+        <div class="admin__page-section-content"><?= $escaper->escapeHtml($route) ?></div>
+    </section>
+<?php endif; ?>

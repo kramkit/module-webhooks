@@ -1,0 +1,227 @@
+{
+    "kramkit_webhook_endpoint": {
+        "column": {
+            "endpoint_id": true,
+            "name": true,
+            "host": true,
+            "connection": true,
+            "has_bearer": true,
+            "topics": true,
+            "store_id": true,
+            "enabled": true,
+            "revision": true,
+            "route_version": true,
+            "policy": true,
+            "design": true,
+            "failures": true,
+            "blocked_until": true,
+            "retry_after_until": true,
+            "last_claim": true,
+            "rate_window": true,
+            "rate_used": true,
+            "start_order_id": true,
+            "scan_cursor": true,
+            "last_alert": true,
+            "last_success": true,
+            "last_queued": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_ENDPOINT_ENABLED_STORE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_webhook_delivery": {
+        "column": {
+            "id": true,
+            "delivery_id": true,
+            "endpoint_id": true,
+            "route_version": true,
+            "topic": true,
+            "store_id": true,
+            "creation_key": true,
+            "payload": true,
+            "status": true,
+            "attempts": true,
+            "cycle_attempts": true,
+            "lease_token": true,
+            "http_status": true,
+            "error_code": true,
+            "available_at": true,
+            "created_at": true,
+            "updated_at": true,
+            "event_id": true,
+            "source_id": true,
+            "synthetic": true,
+            "first_delivered_at": true,
+            "replay_until": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_DELIVERY_STATUS_AVAILABLE_AT_ID": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_STATUS_ID": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_STATUS_UPDATED_AT": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_STATUS_AVAILABLE_AT": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_TOPIC_SOURCE_ID": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_EVENT_ID": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_CREATED_AT": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_REPLAY_UNTIL": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_D8BF0C22E17A2D1744D2EB19A44242B1": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_DELIVERY_ID": true,
+            "KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_CREATION_KEY": true
+        }
+    },
+    "kramkit_webhook_attempt": {
+        "column": {
+            "delivery_row_id": true,
+            "attempt_no": true,
+            "http_status": true,
+            "error_code": true,
+            "duration_ms": true,
+            "created_at": true,
+            "redelivery": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_6999049E69703CFA9472EB0156096E2A": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_ATTEMPT_CREATED_AT": true
+        }
+    },
+    "kramkit_webhook_audit": {
+        "column": {
+            "id": true,
+            "endpoint_id": true,
+            "actor": true,
+            "action": true,
+            "reference": true,
+            "affected": true,
+            "created_at": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_AUDIT_ENDPOINT_ID_ID": true,
+            "KRAMKIT_WEBHOOK_AUDIT_CREATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_webhook_revision": {
+        "column": {
+            "endpoint_id": true,
+            "revision": true,
+            "definition": true,
+            "created_at": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_webhook_heartbeat": {
+        "column": {
+            "task": true,
+            "last_seen": true,
+            "note": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_webhook_validator": {
+        "column": {
+            "validator_id": true,
+            "revision": true,
+            "name": true,
+            "event": true,
+            "store_id": true,
+            "position": true,
+            "mode": true,
+            "sku_prefix": true,
+            "timeout_ms": true,
+            "host": true,
+            "connection": true,
+            "addresses": true,
+            "expires_at": true,
+            "failures": true,
+            "blocked_until": true,
+            "change_field": true,
+            "route_codes": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_VALIDATOR_EXPIRES_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_WEBHOOK_VALIDATOR_EVENT_STORE_ID_POSITION": true
+        }
+    },
+    "kramkit_webhook_decision": {
+        "column": {
+            "id": true,
+            "validator_id": true,
+            "revision": true,
+            "request_id": true,
+            "event": true,
+            "store_id": true,
+            "mode": true,
+            "outcome": true,
+            "reason": true,
+            "http_status": true,
+            "duration_ms": true,
+            "created_at": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_DECISION_CREATED_AT": true,
+            "KRAMKIT_WEBHOOK_DECISION_VALIDATOR_ID_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_webhook_cart": {
+        "column": {
+            "quote_id": true,
+            "store_id": true,
+            "activity_at": true,
+            "expires_at": true,
+            "abandoned_at": true,
+            "cart_reference": true
+        },
+        "index": {
+            "KRAMKIT_WEBHOOK_CART_STORE_ID_ABANDONED_AT_ACTIVITY_AT_QUOTE_ID": true,
+            "KRAMKIT_WEBHOOK_CART_EXPIRES_AT_QUOTE_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_webhook_binding": {
+        "column": {
+            "binding_id": true,
+            "revision": true,
+            "event_name": true,
+            "topic": true,
+            "label": true,
+            "store_path": true,
+            "mapping": true,
+            "mode": true,
+            "last_seen": true,
+            "last_result": true,
+            "matched": true,
+            "skipped": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_WEBHOOK_BINDING_TOPIC": true
+        }
+    },
+    "sales_order": {
+        "column": {
+            "kramkit_fulfillment_route": true
+        }
+    }
+}

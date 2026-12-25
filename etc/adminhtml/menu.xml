@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_Webhooks::dashboard" title="KramKit Webhooks" translate="title"
+             module="KramKit_Webhooks" sortOrder="72" parent="Magento_Backend::system_tools"
+             action="kkwebhooks/manage/index" resource="KramKit_Webhooks::view"/>
+    </menu>
+</config>

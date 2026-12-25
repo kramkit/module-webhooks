@@ -1,0 +1,70 @@
+type Query {
+    kramkitWebhookEndpoints: [KramKitWebhookEndpoint!]! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management") @cache(cacheable: false)
+    kramkitWebhookTopics: [KramKitWebhookTopic!]! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management") @cache(cacheable: false)
+    kramkitWebhookHistory(endpointId: Int = 0, status: String = "", page: Int = 1): KramKitWebhookHistory! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management") @cache(cacheable: false)
+    kramkitWebhookDelivery(id: ID!): KramKitWebhookDelivery! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management") @cache(cacheable: false)
+    kramkitWebhookAttempts(id: ID!): [KramKitWebhookAttempt!]! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management") @cache(cacheable: false)
+}
+
+type Mutation {
+    kramkitWebhookSaveEndpoint(input: KramKitWebhookEndpointInput!): Int! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management")
+    kramkitWebhookQueueTest(endpointId: Int!, topic: String = "webhook.test"): ID! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management")
+    kramkitWebhookRetryDelivery(id: ID!): Boolean! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management")
+    kramkitWebhookCancelDelivery(id: ID!): Boolean! @resolver(class: "KramKit\\Webhooks\\Model\\Resolver\\Management")
+}
+
+input KramKitWebhookEndpointInput {
+    name: String!
+    topics: [String!]!
+    endpoint_id: Int = 0
+    revision: Int = 0
+    store_id: Int!
+    enabled: Boolean!
+    configuration_json: String
+}
+
+type KramKitWebhookEndpoint {
+    endpoint_id: Int!
+    name: String!
+    host: String!
+    store_id: Int!
+    topics: [String!]!
+    enabled: Boolean!
+    revision: Int!
+    pending: Int!
+    failed: Int!
+}
+
+type KramKitWebhookTopic {
+    code: String!
+    label: String!
+}
+
+type KramKitWebhookHistory {
+    total: Int!
+    items: [KramKitWebhookDelivery!]!
+}
+
+type KramKitWebhookDelivery {
+    id: ID!
+    delivery_id: ID!
+    endpoint_id: Int!
+    topic: String!
+    store_id: Int!
+    synthetic: Boolean!
+    status: String!
+    attempts: Int!
+    http_status: Int!
+    error_code: String!
+    created_at: String!
+    available_at: String!
+    updated_at: String!
+}
+
+type KramKitWebhookAttempt {
+    attempt_no: Int!
+    http_status: Int!
+    error_code: String!
+    duration_ms: Int!
+    created_at: String!
+}

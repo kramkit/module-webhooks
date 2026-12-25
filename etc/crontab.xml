@@ -1,0 +1,26 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_webhooks_deliver" instance="KramKit\Webhooks\Cron\Process" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_webhooks_clean" instance="KramKit\Webhooks\Model\Queue" method="clean">
+            <schedule>17 * * * *</schedule>
+        </job>
+        <job name="kramkit_webhooks_monitor" instance="KramKit\Webhooks\Model\Monitor" method="notify">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_webhooks_reconcile" instance="KramKit\Webhooks\Model\Recovery" method="scheduled">
+            <schedule>*/5 * * * *</schedule>
+        </job>
+        <job name="kramkit_webhooks_refresh_validators" instance="KramKit\Webhooks\Model\Validation\Maintenance" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_webhooks_cart" instance="KramKit\Webhooks\Model\Cart\Sweep" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_webhooks_forget_replays" instance="KramKit\Webhooks\Model\Queue" method="purgeReplays">
+            <schedule>* * * * *</schedule>
+        </job>
+    </group>
+</config>

@@ -1,0 +1,478 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Dashboard $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$endpoints = $block->getEndpoints();
+$counts = $block->getCounts();
+$statuses = $block->getStatuses();
+$history = $block->getHistory();
+$filters = $history['filters'];
+$canManage = $block->canManage();
+$analyticsDays = $filters['analytics_days'];
+$analytics = $block->getAnalytics($filters['endpoint_id'], $analyticsDays);
+$health = $block->getHealth();
+$heartbeats = $block->getHeartbeats();
+?>
+<div class="kk-webhooks">
+    <section id="delivery-analytics" aria-labelledby="kk-webhooks-analytics-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="kk-webhooks-analytics-title"><?= $escaper->escapeHtml(__('Delivery analytics')) ?></h2>
+                <p>
+                    <?= $escaper->escapeHtml(__(
+                        'Reporting windows use UTC calendar days and include today. '
+                        . 'The history endpoint filter also applies here.'
+                    )) ?>
+                </p>
+            </div>
+            <div class="kk-webhooks-actions">
+                <?php if ($block->canConfigure()): ?>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('adminhtml/system_config/edit', [
+                           'section' => 'kramkit_webhooks',
+                       ])) ?>"><?= $escaper->escapeHtml(__('Cart and Alert Settings')) ?></a>
+                <?php endif; ?>
+                <?php if ($block->canValidate()): ?>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/validation')) ?>">
+                        <?= $escaper->escapeHtml(__('Validation Rules')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($block->canManageBindings()): ?>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/bindings')) ?>">
+                        <?= $escaper->escapeHtml(__('Magento Events')) ?>
+                    </a>
+                <?php endif; ?>
+                <?php if ($canManage): ?>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/simulate')) ?>">
+                        <?= $escaper->escapeHtml(__('Event simulator')) ?>
+                    </a>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/profiles', [
+                           'endpoint_id' => (int)$filters['endpoint_id'],
+                       ])) ?>"><?= $escaper->escapeHtml(__('Profiles and versions')) ?></a>
+                <?php endif; ?>
+                <?php if ($block->canRetry()): ?>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/recovery')) ?>">
+                        <?= $escaper->escapeHtml(__('Recovery')) ?>
+                    </a>
+                <?php endif; ?>
+            </div>
+        </div>
+        <div class="kk-webhooks-analytics">
+            <nav class="kk-webhooks-periods" aria-label="<?= $escaper->escapeHtmlAttr(__('Reporting window')) ?>">
+                <?php foreach ($block::ANALYTICS_WINDOWS as $window): ?>
+                    <a class="action-default action-secondary"
+                       href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/index', [
+                           '_query' => array_replace($filters, ['analytics_days' => $window]),
+                           '_fragment' => 'delivery-analytics',
+                       ])) ?>"
+                        <?= $window === $analyticsDays ? 'aria-current="true"' : '' ?>>
+                        <?= $escaper->escapeHtml($window === 1 ? __('Today') : __('Last %1 days', $window)) ?>
+                    </a>
+                <?php endforeach; ?>
+            </nav>
+            <dl class="kk-webhooks-summary kk-webhooks-attempt-summary">
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Attempts')) ?></dt>
+                    <dd><?= (int)$analytics['total'] ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Success rate')) ?></dt>
+                    <dd><?= $analytics['rate'] === null
+                        ? $escaper->escapeHtml(__('No data'))
+                        : $escaper->escapeHtml(__('%1%', $analytics['rate'])) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('95th percentile duration')) ?></dt>
+                    <dd><?= (int)$analytics['total'] > 0
+                        ? $escaper->escapeHtml(__('%1 ms', (int)$analytics['p95']))
+                        : $escaper->escapeHtml(__('No data')) ?></dd>
+                </div>
+            </dl>
+            <figure class="kk-webhooks-chart">
+                <figcaption id="kk-webhooks-attempt-chart-title">
+                    <?= $escaper->escapeHtml(__('Daily attempts')) ?>
+                </figcaption>
+                <div class="kk-webhooks-chart-scroll"
+                    <?php if ($analyticsDays > 7): ?>
+                        role="region" aria-labelledby="kk-webhooks-attempt-chart-title" tabindex="0"
+                    <?php endif; ?>>
+                    <table aria-labelledby="kk-webhooks-attempt-chart-title">
+                        <thead>
+                            <tr>
+                                <th scope="col"><?= $escaper->escapeHtml(__('Date (UTC)')) ?></th>
+                                <th scope="col"><?= $escaper->escapeHtml(__('Attempts')) ?></th>
+                                <th scope="col"><?= $escaper->escapeHtml(__('Successful')) ?></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($analytics['days'] as $day => $values): ?>
+                                <tr>
+                                    <th scope="row" class="kk-webhooks-time">
+                                        <time datetime="<?= $escaper->escapeHtmlAttr($day) ?>">
+                                            <?= $escaper->escapeHtml($day) ?>
+                                        </time>
+                                    </th>
+                                    <td>
+                                        <span class="kk-webhooks-attempt-volume">
+                                            <meter value="<?= (int)$values['total'] ?>"
+                                                   max="<?= (int)$analytics['max'] ?>" aria-hidden="true"></meter>
+                                            <span><?= (int)$values['total'] ?></span>
+                                        </span>
+                                    </td>
+                                    <td><?= (int)$values['ok'] ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </figure>
+        </div>
+    </section>
+
+    <section aria-labelledby="kk-webhooks-health-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="kk-webhooks-health-title"><?= $escaper->escapeHtml(__('Endpoint health')) ?></h2>
+                <p>
+                    <?= $escaper->escapeHtml(__('Health and worker heartbeats across all endpoints. Times are UTC.')) ?>
+                </p>
+            </div>
+        </div>
+        <div class="kk-webhooks-analytics">
+            <?php if ($health === []): ?>
+                <p><?= $escaper->escapeHtml(__('No enabled endpoints to monitor.')) ?></p>
+            <?php else: ?>
+                <ul class="kk-webhooks-health">
+                    <?php foreach ($health as $row): ?>
+                        <li>
+                            <strong><?= $escaper->escapeHtml($row['name']) ?></strong>
+                            <span class="kk-webhooks-badge <?= $row['issues']
+                                ? 'kk-webhooks-status-retry' : 'kk-webhooks-status-delivered' ?>">
+                                <?= $escaper->escapeHtml($row['issues'] ? __('Needs attention') : __('Healthy')) ?>
+                            </span>
+                            <?php if ($row['issues']): ?>
+                                <ul>
+                                    <?php foreach ($row['issues'] as $issue): ?>
+                                        <li><?= $escaper->escapeHtml($issue) ?></li>
+                                    <?php endforeach; ?>
+                                </ul>
+                            <?php endif; ?>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
+            <?php endif; ?>
+            <dl class="kk-webhooks-summary">
+                <?php foreach (['dispatch' => __('Dispatch'), 'consumer' => __('Consumer'),
+                    'monitor' => __('Monitor'), 'reconcile' => __('Reconciliation')] as $task => $label): ?>
+                    <div>
+                        <dt><?= $escaper->escapeHtml($label) ?></dt>
+                        <dd><?= $escaper->escapeHtml($heartbeats[$task]['last_seen'] ?? __('No heartbeat')) ?></dd>
+                        <?php if (!empty($heartbeats[$task]['note'])): ?>
+                            <dd><?= $escaper->escapeHtml($heartbeats[$task]['note']) ?></dd>
+                        <?php endif; ?>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        </div>
+    </section>
+    <section aria-label="<?= $escaper->escapeHtmlAttr(__('Delivery status across all endpoints')) ?>"
+             class="kk-webhooks-metrics">
+        <?php foreach ($statuses as $status => $label): ?>
+            <a class="kk-webhooks-metric"
+               href="<?= $escaper->escapeUrl($block->getHistoryUrl(['status' => $status])) ?>"
+               aria-label="<?= $escaper->escapeHtmlAttr(__(
+                   '%1 deliveries with status %2',
+                   (int) ($counts[$status] ?? 0),
+                   $label
+               )) ?>">
+                <span class="kk-webhooks-badge kk-webhooks-status-<?= $escaper->escapeHtmlAttr($status) ?>">
+                    <?= $escaper->escapeHtml($label) ?>
+                </span>
+                <strong><?= (int) ($counts[$status] ?? 0) ?></strong>
+            </a>
+        <?php endforeach; ?>
+    </section>
+
+    <section aria-labelledby="kk-webhooks-endpoints-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="kk-webhooks-endpoints-title"><?= $escaper->escapeHtml(__('Endpoints')) ?></h2>
+                <p><?= $escaper->escapeHtml(__('Choose which Magento events each destination receives.')) ?></p>
+            </div>
+            <?php if ($canManage): ?>
+                <a class="action-primary"
+                   href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/edit')) ?>">
+                    <?= $escaper->escapeHtml(__('Add Endpoint')) ?>
+                </a>
+            <?php endif; ?>
+        </div>
+
+        <?php if ($endpoints === []): ?>
+            <p class="kk-webhooks-empty">
+                <?= $escaper->escapeHtml(__('No webhook endpoints have been configured.')) ?>
+            </p>
+        <?php else: ?>
+            <div class="kk-webhooks-table-wrap" role="region"
+                 aria-labelledby="kk-webhooks-endpoints-title" tabindex="0">
+                <table class="data-grid kk-webhooks-table">
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Endpoint')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Store Scope')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Events')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('In Queue')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Failed')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Actions')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($endpoints as $endpoint): ?>
+                            <?php $endpointId = (int) $endpoint['endpoint_id']; ?>
+                            <?php $isEnabled = (bool) $endpoint['enabled']; ?>
+                            <tr>
+                                <th scope="row">
+                                    <strong><?= $escaper->escapeHtml($endpoint['name']) ?></strong>
+                                    <span class="kk-webhooks-secondary kk-webhooks-break">
+                                        <?= $escaper->escapeHtml($endpoint['host']) ?>
+                                    </span>
+                                </th>
+                                <td>
+                                    <?= $escaper->escapeHtml($block->storeLabel((int) $endpoint['store_id'], true)) ?>
+                                </td>
+                                <td>
+                                    <ul class="kk-webhooks-topics">
+                                        <?php foreach ($endpoint['topics'] as $topic): ?>
+                                            <li><?= $escaper->escapeHtml($block->topicLabel($topic)) ?></li>
+                                        <?php endforeach; ?>
+                                    </ul>
+                                </td>
+                                <td>
+                                    <span class="kk-webhooks-badge <?= $isEnabled
+                                        ? 'kk-webhooks-status-delivered' : 'kk-webhooks-status-canceled' ?>">
+                                        <?= $escaper->escapeHtml($isEnabled ? __('Enabled') : __('Paused')) ?>
+                                    </span>
+                                </td>
+                                <td><?= (int) $endpoint['pending'] ?></td>
+                                <td>
+                                    <?php if ((int) $endpoint['failed'] > 0): ?>
+                                        <a href="<?= $escaper->escapeUrl($block->getHistoryUrl([
+                                            'endpoint_id' => $endpointId,
+                                            'status' => 'failed',
+                                        ])) ?>">
+                                            <?= (int) $endpoint['failed'] ?>
+                                        </a>
+                                    <?php else: ?>
+                                        0
+                                    <?php endif; ?>
+                                </td>
+                                <td>
+                                    <div class="kk-webhooks-actions">
+                                        <a href="<?= $escaper->escapeUrl($block->getHistoryUrl([
+                                            'endpoint_id' => $endpointId,
+                                        ])) ?>"><?= $escaper->escapeHtml(__('History')) ?></a>
+                                        <?php if ($canManage): ?>
+                                            <a href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/edit', [
+                                                'endpoint_id' => $endpointId,
+                                            ])) ?>"><?= $escaper->escapeHtml(__('Edit')) ?></a>
+                                            <a href="<?= $escaper->escapeUrl($block->getUrl(
+                                                'kkwebhooks/manage/profiles',
+                                                ['endpoint_id' => $endpointId]
+                                            )) ?>"><?= $escaper->escapeHtml(__('Versions and copy')) ?></a>
+                                            <?php if ($isEnabled): ?>
+                                                <?php $testUrl = $block->getUrl('kkwebhooks/manage/test'); ?>
+                                                <?php $warningId = 'kk-webhooks-test-warning-' . $endpointId; ?>
+                                                <form class="kk-webhooks-test" method="post"
+                                                      action="<?= $escaper->escapeUrl($testUrl) ?>">
+                                                    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                                                    <input type="hidden" name="endpoint_id"
+                                                           value="<?= (int) $endpointId ?>">
+                                                    <label for="kk-webhooks-test-topic-<?= (int)$endpointId ?>">
+                                                        <?= $escaper->escapeHtml(__('Test topic')) ?>
+                                                    </label>
+                                                    <select
+                                                        class="admin__control-select" name="topic"
+                                                        id="kk-webhooks-test-topic-<?= (int)$endpointId ?>"
+                                                        aria-describedby="<?= $escaper->escapeHtmlAttr($warningId) ?>"
+                                                    >
+                                                        <option value="webhook.test">
+                                                            <?= $escaper->escapeHtml(__('Generic test')) ?>
+                                                        </option>
+                                                        <?php foreach ($endpoint['topics'] as $topic): ?>
+                                                            <option value="<?= $escaper->escapeHtmlAttr($topic) ?>">
+                                                                <?= $escaper->escapeHtml($block->topicLabel($topic)) ?>
+                                                            </option>
+                                                        <?php endforeach; ?>
+                                                    </select>
+                                                    <p class="kk-webhooks-hint"
+                                                       id="<?= $escaper->escapeHtmlAttr($warningId) ?>">
+                                                        <?= $escaper->escapeHtml(__(
+                                                            'This queues a real HTTP request that may trigger '
+                                                            . 'receiver automation. Mapped payloads omit the test flag.'
+                                                        )) ?>
+                                                    </p>
+                                                    <?php $testLabel = __(
+                                                        'Queue a synthetic test for %1',
+                                                        $endpoint['name']
+                                                    ); ?>
+                                                    <button class="action-tertiary" type="submit"
+                                                            aria-label="<?= $escaper->escapeHtmlAttr($testLabel) ?>">
+                                                        <?= $escaper->escapeHtml(__('Queue Test')) ?>
+                                                    </button>
+                                                </form>
+                                            <?php endif; ?>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+
+    <section id="delivery-history" aria-labelledby="kk-webhooks-history-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="kk-webhooks-history-title"><?= $escaper->escapeHtml(__('Delivery History')) ?></h2>
+                <p><?= $escaper->escapeHtml(__('Open a delivery to review its attempts. All times are UTC.')) ?></p>
+            </div>
+            <a class="action-default action-secondary"
+               href="<?= $escaper->escapeUrl($block->getHistoryUrl($filters)) ?>">
+                <?= $escaper->escapeHtml(__('Refresh')) ?>
+            </a>
+        </div>
+
+        <form class="kk-webhooks-filters" method="get" action="<?= $escaper->escapeUrl($block->getHistoryUrl()) ?>">
+            <input type="hidden" name="analytics_days" value="<?= (int)$analyticsDays ?>">
+            <div class="kk-webhooks-filter">
+                <label for="kk-webhooks-filter-endpoint"><?= $escaper->escapeHtml(__('Endpoint')) ?></label>
+                <select class="admin__control-select" id="kk-webhooks-filter-endpoint" name="endpoint_id">
+                    <option value="0"><?= $escaper->escapeHtml(__('All endpoints')) ?></option>
+                    <?php foreach ($endpoints as $endpoint): ?>
+                        <?php $endpointId = (int) $endpoint['endpoint_id']; ?>
+                        <option value="<?= (int) $endpointId ?>"
+                            <?= $endpointId === $filters['endpoint_id'] ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($endpoint['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <div class="kk-webhooks-filter">
+                <label for="kk-webhooks-filter-status"><?= $escaper->escapeHtml(__('Status')) ?></label>
+                <select class="admin__control-select" id="kk-webhooks-filter-status" name="status">
+                    <option value=""><?= $escaper->escapeHtml(__('All statuses')) ?></option>
+                    <?php foreach ($statuses as $status => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($status) ?>"
+                            <?= $status === $filters['status'] ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="action-default action-secondary">
+                <?= $escaper->escapeHtml(__('Apply Filters')) ?>
+            </button>
+            <?php if ($filters['endpoint_id'] > 0 || $filters['status'] !== ''): ?>
+                <a href="<?= $escaper->escapeUrl($block->getHistoryUrl()) ?>">
+                    <?= $escaper->escapeHtml(__('Clear Filters')) ?>
+                </a>
+            <?php endif; ?>
+        </form>
+
+        <?php if ($history['items'] === []): ?>
+            <p class="kk-webhooks-empty">
+                <?= $escaper->escapeHtml(
+                    $filters['endpoint_id'] > 0 || $filters['status'] !== ''
+                        ? __('No deliveries match these filters.')
+                        : __('Deliveries appear after a subscribed event occurs or you queue a test.')
+                ) ?>
+            </p>
+        <?php else: ?>
+            <div class="kk-webhooks-table-wrap" role="region"
+                 aria-labelledby="kk-webhooks-history-title" tabindex="0">
+                <table class="data-grid kk-webhooks-table">
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Delivery')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Endpoint')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Event')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Store View')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Status')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Attempts')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Queued At')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($history['items'] as $delivery): ?>
+                            <?php $deliveryId = (int) $delivery['id']; ?>
+                            <?php $deliveryStatus = $delivery['status']; ?>
+                            <tr>
+                                <th scope="row">
+                                    <a href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/delivery', [
+                                        'id' => $deliveryId,
+                                        '_query' => $filters,
+                                    ])) ?>"><?= $escaper->escapeHtml(__('#%1', $deliveryId)) ?></a>
+                                </th>
+                                <td><?= $escaper->escapeHtml($delivery['name']) ?></td>
+                                <td>
+                                    <?= $escaper->escapeHtml($block->topicLabel($delivery['topic'])) ?>
+                                    <?php if (!empty($delivery['synthetic'])): ?>
+                                        <span class="kk-webhooks-secondary">
+                                            <?= $escaper->escapeHtml(__('Synthetic')) ?>
+                                        </span>
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= $escaper->escapeHtml($block->storeLabel((int) $delivery['store_id'])) ?></td>
+                                <td>
+                                    <span class="kk-webhooks-badge
+                                        kk-webhooks-status-<?= $escaper->escapeHtmlAttr($deliveryStatus) ?>">
+                                        <?= $escaper->escapeHtml($block->statusLabel($deliveryStatus)) ?>
+                                    </span>
+                                </td>
+                                <td><?= (int) $delivery['attempts'] ?></td>
+                                <td class="kk-webhooks-time"><?= $escaper->escapeHtml($delivery['created_at']) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php $first = ($filters['page'] - 1) * $block::PAGE_SIZE + 1; ?>
+            <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Delivery history pagination')) ?>"
+                 class="kk-webhooks-pager">
+                <span><?= $escaper->escapeHtml(__(
+                    '%1–%2 of %3 deliveries',
+                    $first,
+                    $first + count($history['items']) - 1,
+                    (int) $history['total']
+                )) ?></span>
+                <?php if ($history['last_page'] > 1): ?>
+                    <div class="kk-webhooks-actions">
+                        <?php if ($filters['page'] > 1): ?>
+                            <a class="action-default action-secondary"
+                               href="<?= $escaper->escapeUrl($block->getHistoryUrl(
+                                   array_replace($filters, ['page' => $filters['page'] - 1])
+                               )) ?>"><?= $escaper->escapeHtml(__('Previous')) ?></a>
+                        <?php endif; ?>
+                        <span>
+                            <?= $escaper->escapeHtml(__('Page %1 of %2', $filters['page'], $history['last_page'])) ?>
+                        </span>
+                        <?php if ($filters['page'] < $history['last_page']): ?>
+                            <a class="action-default action-secondary"
+                               href="<?= $escaper->escapeUrl($block->getHistoryUrl(
+                                   array_replace($filters, ['page' => $filters['page'] + 1])
+                               )) ?>"><?= $escaper->escapeHtml(__('Next')) ?></a>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
+            </nav>
+        <?php endif; ?>
+    </section>
+</div>

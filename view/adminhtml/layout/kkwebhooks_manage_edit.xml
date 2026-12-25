@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<page xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:noNamespaceSchemaLocation="urn:magento:framework:View/Layout/etc/page_configuration.xsd">
+    <head>
+        <css src="KramKit_Webhooks::css/webhooks.css"/>
+        <css src="KramKit_Webhooks::css/designer.css"/>
+    </head>
+    <body>
+        <referenceContainer name="content">
+            <block class="KramKit\Webhooks\Block\Adminhtml\Endpoint" name="kramkit.webhooks.endpoint"
+                   template="KramKit_Webhooks::endpoint.phtml" aclResource="KramKit_Webhooks::manage">
+                <block class="KramKit\Webhooks\Block\Adminhtml\Authentication" name="kramkit.webhooks.authentication"
+                       as="authentication" template="KramKit_Webhooks::auth.phtml"/>
+                <block class="KramKit\Webhooks\Block\Adminhtml\Operations" name="kramkit.webhooks.operations"
+                       as="operations" template="KramKit_Webhooks::operations.phtml"/>
+            </block>
+        </referenceContainer>
+    </body>
+</page>

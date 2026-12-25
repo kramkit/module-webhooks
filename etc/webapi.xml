@@ -1,0 +1,40 @@
+<?xml version="1.0"?>
+<routes xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Webapi:etc/webapi.xsd">
+    <route url="/V1/kramkit/webhooks/endpoints" method="GET" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="endpoints"/>
+        <resources><resource ref="KramKit_Webhooks::view"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/topics" method="GET" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="topics"/>
+        <resources><resource ref="KramKit_Webhooks::view"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/deliveries" method="GET" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="history"/>
+        <resources><resource ref="KramKit_Webhooks::view"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/deliveries/:id" method="GET" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="delivery"/>
+        <resources><resource ref="KramKit_Webhooks::view"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/deliveries/:id/attempts" method="GET" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="attempts"/>
+        <resources><resource ref="KramKit_Webhooks::view"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/endpoints" method="POST" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="save"/>
+        <resources><resource ref="KramKit_Webhooks::manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/endpoints/:endpointId/test" method="POST" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="test"/>
+        <resources><resource ref="KramKit_Webhooks::manage"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/deliveries/:id/retry" method="POST" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="retry"/>
+        <resources><resource ref="KramKit_Webhooks::retry"/></resources>
+    </route>
+    <route url="/V1/kramkit/webhooks/deliveries/:id/cancel" method="POST" secure="true">
+        <service class="KramKit\Webhooks\Api\ManagementInterface" method="cancel"/>
+        <resources><resource ref="KramKit_Webhooks::retry"/></resources>
+    </route>
+</routes>

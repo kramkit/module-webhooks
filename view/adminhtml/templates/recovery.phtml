@@ -1,0 +1,166 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$filters = $block->getData('filters');
+$batch = $block->getData('batch');
+$modes = ['failed' => __('Retry failed deliveries')];
+if ($block->getData('orders')) {
+    $modes += ['missing' => __('Find orders without an outbox entry'), 'erp' => __('Compare ERP receipts with orders')];
+}
+$url = $block->getUrl('*/*/recovery');
+?>
+<div class="kk-webhooks">
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+        <?= $escaper->escapeHtml(__('Back to Webhooks')) ?>
+    </a>
+    <section class="kk-webhooks-panel">
+        <h2><?= $escaper->escapeHtml(__('Select a batch')) ?></h2>
+        <p>
+            <?= $escaper->escapeHtml(__(
+                'Preview up to 1,000 failed deliveries or scan 100 orders at a time within the last 30 UTC days. '
+                . 'Use the last scanned ID to continue.'
+            )) ?>
+        </p>
+        <?php if ($block->getData('orders')): ?>
+            <p>
+                <?= $escaper->escapeHtml(__(
+                    'Order checks use the current order values and routing rules for order.created. '
+                    . 'Canceled or previously recorded deliveries are excluded from backfill. '
+                    . 'Compare ERP receipts to see discrepancies even after HTTP success.'
+                )) ?>
+            </p>
+        <?php endif; ?>
+        <form method="post" action="<?= $escaper->escapeUrl($url) ?>">
+            <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+            <div class="kk-webhooks-form-grid">
+                <?php foreach ([
+                    'endpoint_id' => [
+                        __('Endpoint'),
+                        array_column($block->getData('endpoints'), 'name', 'endpoint_id'),
+                    ],
+                    'mode' => [__('Operation'), $modes],
+                    'topic' => [__('Topic'), ['' => __('All eligible events')] + $block->getData('topics')],
+                ] as $key => [$label, $values]): ?>
+                    <label class="kk-webhooks-field"><?= $escaper->escapeHtml($label) ?>
+                        <select name="<?= $escaper->escapeHtmlAttr($key) ?>" class="admin__control-select">
+                            <?php foreach ($values as $value => $name): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                    <?= (string)$value === (string)$filters[$key] ? 'selected' : '' ?>>
+                                    <?= $escaper->escapeHtml($name) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                <?php endforeach; ?>
+                <?php foreach ([
+                    'from' => __('From (UTC)'),
+                    'to' => __('Through (UTC)'),
+                    'store_id' => __('Store ID (blank for all)'),
+                    'after' => __('Start after ID'),
+                    'ids' => __('Optional row IDs or order entity IDs, separated by commas'),
+                ] as $key => $label): ?>
+                    <label class="kk-webhooks-field"><?= $escaper->escapeHtml($label) ?>
+                        <input class="admin__control-text" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($filters[$key]) ?>"
+                               type="<?= in_array($key, ['from', 'to'], true) ? 'date' : 'text' ?>">
+                    </label>
+                <?php endforeach; ?>
+                <?php if ($block->getData('orders')): ?>
+                    <label class="kk-webhooks-field">
+                        <?= $escaper->escapeHtml(__(
+                            'ERP comparison only · Received order numbers, separated by commas or spaces'
+                        )) ?>
+                        <textarea name="received" class="admin__control-textarea"
+                                  rows="3"><?= $escaper->escapeHtml($filters['received']) ?></textarea>
+                    </label>
+                <?php endif; ?>
+            </div>
+            <button class="action-primary" type="submit" name="operation" value="preview">
+                <?= $escaper->escapeHtml(__('Preview selection')) ?>
+            </button>
+        </form>
+    </section>
+    <?php if ($batch): ?>
+        <section class="kk-webhooks-panel">
+            <h2>
+                <?= $escaper->escapeHtml(__(
+                    '%1 matches · Last scanned ID %2',
+                    count($batch['rows']),
+                    $batch['cursor']
+                )) ?>
+            </h2>
+            <?php if ($batch['more']): ?>
+                <p>
+                    <?= $escaper->escapeHtml(__(
+                        'Additional records remain. Use the last scanned ID above to preview the next batch.'
+                    )) ?>
+                </p>
+            <?php endif; ?>
+            <?php if ($batch['rows']): ?>
+                <table class="data-grid">
+                    <thead><tr>
+                        <?php foreach ([
+                            __('ID'),
+                            __('Topic or order number'),
+                            __('Store'),
+                            __('Created (UTC)'),
+                            __('Outbox status'),
+                            __('Delivery ID'),
+                        ] as $label): ?>
+                            <th class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($batch['rows'] as $row): ?>
+                        <tr>
+                            <td><?= (int)$row['id'] ?></td>
+                            <td><?= $escaper->escapeHtml($row['topic'] ?? $row['increment_id']) ?></td>
+                            <td><?= (int)$row['store_id'] ?></td>
+                            <td><?= $escaper->escapeHtml($row['created_at']) ?></td>
+                            <td><?= $escaper->escapeHtml($row['status']) ?></td>
+                            <td><?= $escaper->escapeHtml($row['delivery_id'] ?? '—') ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <form method="post" action="<?= $escaper->escapeUrl($url) ?>">
+                    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                    <?php foreach ($filters as $field => $value): ?>
+                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($field) ?>"
+                               value="<?= $escaper->escapeHtmlAttr($value) ?>">
+                    <?php endforeach; ?>
+                    <?php if ($batch['confirm']): ?>
+                        <input type="hidden" name="confirm" value="<?= $escaper->escapeHtmlAttr($batch['confirm']) ?>">
+                        <button class="action-primary" type="submit" name="operation" value="apply">
+                            <?= $escaper->escapeHtml(__('Queue these %1 deliveries', count($batch['rows']))) ?>
+                        </button>
+                    <?php elseif ($block->getData('can_export')): ?>
+                        <h3><?= $escaper->escapeHtml(__('Send these orders to KramKit Order Export')) ?></h3>
+                        <?php $digest = hash('sha256', json_encode($batch['rows'], JSON_THROW_ON_ERROR)); ?>
+                        <input type="hidden" name="digest" value="<?= $escaper->escapeHtmlAttr($digest) ?>">
+                        <label>
+                            <?= $escaper->escapeHtml(__('Profile ID')) ?>
+                            <input type="number" name="profile_id" min="1" required>
+                        </label>
+                        <label>
+                            <?= $escaper->escapeHtml(__('Profile revision')) ?>
+                            <input type="number" name="revision" min="1" required>
+                        </label>
+                        <p>
+                            <label>
+                                <input type="checkbox" name="accept" value="1" required>
+                                <?= $escaper->escapeHtml(__(
+                                    'I verified the ERP discrepancies and export destination. '
+                                    . 'This queues a separate export and can repeat external processing.'
+                                )) ?>
+                            </label>
+                        </p>
+                        <button type="submit" name="operation" value="export">
+                            <?= $escaper->escapeHtml(__('Queue selected orders for export')) ?>
+                        </button>
+                    <?php endif; ?>
+                </form>
+            <?php endif; ?>
+        </section>
+    <?php endif; ?>
+</div>

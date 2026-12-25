@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Simulator $block */
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div class="kk-webhooks kk-webhooks-edit" data-mage-init="<?= $escaper->escapeHtmlAttr($block->getSimulatorInit()) ?>">
+    <?php if ($block->canView()): ?>
+        <div class="kk-webhooks-page-actions">
+            <a class="action-default action-secondary"
+               href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/index')) ?>">
+                <?= $escaper->escapeHtml(__('Back to Webhooks')) ?>
+            </a>
+        </div>
+    <?php endif; ?>
+
+    <form action="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/preview')) ?>"
+          method="post" data-kk-simulator>
+        <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+        <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+            <legend><?= $escaper->escapeHtml(__('Event to simulate')) ?></legend>
+            <p class="kk-webhooks-hint">
+                <?= $escaper->escapeHtml(__(
+                    'See which saved endpoints would receive the event and inspect the resulting JSON '
+                    . 'without sending a request.'
+                )) ?>
+            </p>
+            <div class="kk-webhooks-form-grid kk-designer-sample-fields">
+                <?php if ($block->canSampleOrder()): ?>
+                    <label class="kk-webhooks-field kk-webhooks-field-wide" for="kk-simulator-source">
+                        <span class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Source')) ?></span>
+                        <select name="mode" id="kk-simulator-source" class="admin__control-select" data-kk-source>
+                            <option value="synthetic"><?= $escaper->escapeHtml(__('Synthetic sample')) ?></option>
+                            <option value="order"><?= $escaper->escapeHtml(__('Existing Magento order')) ?></option>
+                        </select>
+                    </label>
+
+                    <label class="kk-webhooks-field kk-webhooks-field-wide" for="kk-simulator-order"
+                           data-kk-order hidden>
+                        <span class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Order entity ID')) ?></span>
+                        <input id="kk-simulator-order" type="number" min="1" step="1" name="order_id"
+                               class="admin__control-text" aria-describedby="kk-simulator-order-help">
+                        <span class="kk-webhooks-hint" id="kk-simulator-order-help"><?= $escaper->escapeHtml(__(
+                            'Use the numeric entity ID from the admin order URL. '
+                            . 'The simulation uses the order’s current data for the Order created event.'
+                        )) ?></span>
+                    </label>
+                <?php else: ?>
+                    <input type="hidden" name="mode" value="synthetic">
+                <?php endif; ?>
+
+                <label class="kk-webhooks-field" for="kk-simulator-topic" data-kk-sample-field>
+                    <span class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Event')) ?></span>
+                    <select id="kk-simulator-topic" name="topic" class="admin__control-select">
+                        <?php foreach ($block->getTopics() as $topic => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($topic) ?>">
+                                <?= $escaper->escapeHtml(__($label)) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <label class="kk-webhooks-field" for="kk-simulator-store" data-kk-sample-field>
+                    <span class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Store view')) ?></span>
+                    <select id="kk-simulator-store" name="store_id" class="admin__control-select">
+                        <option value="0"><?= $escaper->escapeHtml(__('Global')) ?></option>
+                        <?php foreach ($block->getStoreViews() as $id => $name): ?>
+                            <option value="<?= (int)$id ?>"><?= $escaper->escapeHtml($name) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            </div>
+            <button type="submit" class="action-primary kk-designer-run" data-kk-run disabled>
+                <?= $escaper->escapeHtml(__('Run Simulation')) ?>
+            </button>
+            <noscript>
+                <p class="kk-webhooks-hint">
+                    <?= $escaper->escapeHtml(__('Enable JavaScript to run the simulator.')) ?>
+                </p>
+            </noscript>
+        </fieldset>
+    </form>
+    <section class="kk-webhooks-panel kk-webhooks-fieldset" aria-labelledby="kk-simulator-results">
+        <h2 id="kk-simulator-results"><?= $escaper->escapeHtml(__('Simulation Results')) ?></h2>
+        <p class="kk-designer-status" data-kk-status role="status"></p>
+        <div class="kk-designer-results" data-kk-results></div>
+    </section>
+</div>

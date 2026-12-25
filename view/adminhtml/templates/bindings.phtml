@@ -1,0 +1,310 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Bindings $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$bindings = $block->getData('bindings');
+$draft = $block->getData('draft');
+$filters = $block->getData('filters');
+$filter = $filters['capture_mode'];
+$page = $filters['page'];
+$pages = $block->getData('pages');
+$modes = $block->getCaptureModes();
+$preview = $block->getPreviewJson();
+$createUrl = $block->getBindingsUrl(['new' => 1] + $filters, 'event-binding-editor');
+$listUrl = $block->getBindingsUrl($filters);
+$sampleExample = '{"product":{"sku":"DEMO-42","store_id":1}}';
+?>
+<div class="kk-webhooks">
+    <div class="kk-webhooks-page-actions">
+        <?php if ($block->canView()): ?>
+            <a class="action-default action-secondary"
+               href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/index')) ?>">
+                <?= $escaper->escapeHtml(__('Back to Webhooks')) ?>
+            </a>
+        <?php endif; ?>
+        <?php if ($draft === null): ?>
+            <a class="action-default action-primary" href="<?= $escaper->escapeUrl($createUrl) ?>">
+                <?= $escaper->escapeHtml(__('Add Magento Event')) ?>
+            </a>
+        <?php endif; ?>
+    </div>
+
+    <?php if ($draft !== null): ?>
+        <section id="event-binding-editor" class="kk-webhooks-edit" aria-labelledby="event-binding-editor-title">
+            <h2 id="event-binding-editor-title"><?= $escaper->escapeHtml(__('New Magento Event Binding')) ?></h2>
+            <?php if ($block->getData('error') !== null): ?>
+                <div class="message message-error" role="alert">
+                    <?= $escaper->escapeHtml($block->getData('error')) ?>
+                </div>
+            <?php endif; ?>
+            <form method="post" action="<?= $escaper->escapeUrl($createUrl) ?>" autocomplete="off">
+                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Event and Payload')) ?></legend>
+                    <div class="kk-webhooks-form-grid">
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-binding-label">
+                                <?= $escaper->escapeHtml(__('Topic Label')) ?>
+                            </label>
+                            <input class="admin__control-text" id="kk-binding-label" name="label" type="text"
+                                   value="<?= $escaper->escapeHtmlAttr($draft['label']) ?>" maxlength="100" required>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-binding-event">
+                                <?= $escaper->escapeHtml(__('Exact Magento Event Name')) ?>
+                            </label>
+                            <input class="admin__control-text" id="kk-binding-event" name="event_name" type="text"
+                                   value="<?= $escaper->escapeHtmlAttr($draft['event_name']) ?>"
+                                   placeholder="catalog_product_save_after" maxlength="160" required
+                                   aria-describedby="kk-binding-event-help" spellcheck="false">
+                            <p id="kk-binding-event-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__(
+                                    'Use the dispatched name from Magento or an extension. Names are case-insensitive.'
+                                )) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-binding-alias">
+                                <?= $escaper->escapeHtml(__('Topic Alias')) ?>
+                            </label>
+                            <input class="admin__control-text" id="kk-binding-alias" name="alias" type="text"
+                                   value="<?= $escaper->escapeHtmlAttr($draft['alias']) ?>"
+                                   placeholder="catalog_item_saved" maxlength="55" pattern="[a-z][a-z0-9_]{0,54}"
+                                   aria-describedby="kk-binding-alias-help" spellcheck="false" required>
+                            <p id="kk-binding-alias-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__(
+                                    'Start with a lowercase letter and use lowercase letters, digits and underscores. '
+                                    . 'For example, catalog_item_saved becomes magento.catalog_item_saved.'
+                                )) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field">
+                            <label class="kk-webhooks-field-label" for="kk-binding-store-path">
+                                <?= $escaper->escapeHtml(__('Store ID Path (Optional)')) ?>
+                            </label>
+                            <input class="admin__control-text" id="kk-binding-store-path" name="store_path" type="text"
+                                   value="<?= $escaper->escapeHtmlAttr($draft['store_path']) ?>"
+                                   placeholder="product.store_id" maxlength="256"
+                                   aria-describedby="kk-binding-store-path-help" spellcheck="false">
+                            <p id="kk-binding-store-path-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__(
+                                    'Leave blank for global delivery. A configured path must resolve to a storefront '
+                                    . 'store ID or the event is skipped.'
+                                )) ?>
+                            </p>
+                        </div>
+                        <div class="kk-webhooks-field kk-webhooks-field-wide">
+                            <label class="kk-webhooks-field-label" for="kk-binding-mapping">
+                                <?= $escaper->escapeHtml(__('Allowed Fields')) ?>
+                            </label>
+                            <textarea class="admin__control-textarea kk-webhooks-binding-code" id="kk-binding-mapping"
+                                      name="mapping" rows="5" maxlength="4096" placeholder="sku = product.sku : string"
+                                      required spellcheck="false"
+                                      aria-describedby="kk-binding-mapping-help"
+                            ><?= $escaper->escapeHtml($draft['mapping']) ?></textarea>
+                            <p id="kk-binding-mapping-help" class="kk-webhooks-hint">
+                                <?= $escaper->escapeHtml(__(
+                                    'Enter one field per line in the format “alias = payload.path : type”. '
+                                    . 'Choose string, integer, number or boolean. Add ? after the type to allow a '
+                                    . 'missing field. Review every source for personal data and credentials before '
+                                    . 'choosing fields to disclose. Use “source = @event : string” to send just '
+                                    . 'the event name, even when there is no event data.'
+                                )) ?>
+                            </p>
+                        </div>
+                    </div>
+                </fieldset>
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Synthetic Preview')) ?></legend>
+                    <div class="kk-webhooks-field">
+                        <label class="kk-webhooks-field-label" for="kk-binding-sample">
+                            <?= $escaper->escapeHtml(__('Synthetic Magento Event Data')) ?>
+                        </label>
+                        <textarea class="admin__control-textarea kk-webhooks-binding-code" id="kk-binding-sample"
+                                  name="sample" rows="5" maxlength="16384"
+                                  placeholder="<?= $escaper->escapeHtmlAttr($sampleExample) ?>"
+                                  aria-describedby="kk-binding-sample-help" spellcheck="false"
+                        ><?= $escaper->escapeHtml($block->getData('sample')) ?></textarea>
+                        <p id="kk-binding-sample-help" class="kk-webhooks-hint">
+                            <?= $escaper->escapeHtml(__(
+                                'Use a synthetic JSON object up to 16 KB. Magento previews the selected fields '
+                                . 'locally without saving the example or sending a request.'
+                            )) ?>
+                        </p>
+                    </div>
+                    <?php if ($preview !== null): ?>
+                        <div role="status">
+                            <h3><?= $escaper->escapeHtml(__('Projected Event')) ?></h3>
+                            <pre class="kk-webhooks-binding-code"><?= $escaper->escapeHtml($preview) ?></pre>
+                        </div>
+                    <?php endif; ?>
+                </fieldset>
+                <div class="kk-webhooks-actions">
+                    <button type="submit" name="operation" value="preview" class="action-default action-secondary">
+                        <?= $escaper->escapeHtml(__('Preview Fields')) ?>
+                    </button>
+                    <button type="submit" name="operation" value="create" class="action-default action-primary">
+                        <?= $escaper->escapeHtml(__('Save Disabled Binding')) ?>
+                    </button>
+                    <a class="action-default" href="<?= $escaper->escapeUrl($listUrl) ?>">
+                        <?= $escaper->escapeHtml(__('Cancel')) ?>
+                    </a>
+                </div>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <section id="event-bindings" aria-labelledby="event-bindings-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="event-bindings-title"><?= $escaper->escapeHtml(__('Magento Event Bindings')) ?></h2>
+                <p><?= $escaper->escapeHtml(__(
+                    'A binding connects an exact Magento event to one webhook topic with a fixed set of fields. '
+                    . 'Observe Only records counts without queueing deliveries. '
+                    . 'Subscribe an endpoint to the topic in the endpoint editor.'
+                )) ?></p>
+            </div>
+        </div>
+        <form class="kk-webhooks-filters" method="get" action="<?= $escaper->escapeUrl($block->getBindingsUrl()) ?>">
+            <div class="kk-webhooks-filter">
+                <label for="kk-bindings-filter"><?= $escaper->escapeHtml(__('Capture Mode')) ?></label>
+                <select class="admin__control-select" id="kk-bindings-filter" name="capture_mode">
+                    <option value=""><?= $escaper->escapeHtml(__('All Modes')) ?></option>
+                    <?php foreach ($modes as $mode => $label): ?>
+                        <option value="<?= $escaper->escapeHtmlAttr($mode) ?>"
+                                <?= $filter === $mode ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml($label) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </div>
+            <button type="submit" class="action-default action-secondary">
+                <?= $escaper->escapeHtml(__('Apply Filter')) ?>
+            </button>
+        </form>
+        <?php if (!$bindings): ?>
+            <p class="kk-webhooks-empty">
+                <?= $escaper->escapeHtml(__('No Magento event bindings match this view.')) ?>
+            </p>
+        <?php else: ?>
+            <div class="kk-webhooks-table-wrap" role="region" tabindex="0" aria-labelledby="event-bindings-title">
+                <table class="data-grid kk-webhooks-table">
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Topic')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Magento Event')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Mode')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Capture Counts')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Last Result')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Change Mode')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    <?php foreach ($bindings as $binding): ?>
+                        <?php $mode = $binding['mode']; ?>
+                        <tr>
+                            <th scope="row" class="kk-webhooks-break">
+                                <?= $escaper->escapeHtml($binding['label']) ?>
+                                <code class="kk-webhooks-secondary">
+                                    <?= $escaper->escapeHtml($binding['topic']) ?>
+                                </code>
+                            </th>
+                            <td class="kk-webhooks-break">
+                                <code><?= $escaper->escapeHtml($binding['event_name']) ?></code>
+                                <details>
+                                    <summary><?= $escaper->escapeHtml(__('Review Fields')) ?></summary>
+                                    <p class="kk-webhooks-hint">
+                                        <?= $escaper->escapeHtml(__('Store ID Path')) ?>
+                                        <code><?= $escaper->escapeHtml($binding['store_path'] ?: __('Global')) ?></code>
+                                    </p>
+                                    <pre class="kk-webhooks-binding-code"><?=
+                                        $escaper->escapeHtml($binding['mapping']) ?></pre>
+                                </details>
+                            </td>
+                            <td>
+                                <span class="kk-webhooks-badge">
+                                    <?= $escaper->escapeHtml($modes[$mode] ?? __('Unknown')) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?= $escaper->escapeHtml(__('%1 projected', (int) $binding['matched'])) ?>
+                                <span class="kk-webhooks-secondary">
+                                    <?= $escaper->escapeHtml(__('%1 skipped', (int) $binding['skipped'])) ?>
+                                </span>
+                            </td>
+                            <td>
+                                <?= $escaper->escapeHtml($block->resultLabel($binding['last_result'])) ?>
+                                <?php if ($binding['last_seen']): ?>
+                                    <span class="kk-webhooks-secondary">
+                                        <?= $escaper->escapeHtml(__('%1 UTC', $binding['last_seen'])) ?>
+                                    </span>
+                                <?php endif; ?>
+                            </td>
+                            <td class="kk-webhooks-bindings-controls">
+                                <form method="post" action="<?= $escaper->escapeUrl($listUrl) ?>">
+                                    <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                                    <input type="hidden" name="operation" value="mode">
+                                    <input type="hidden" name="binding_id" value="<?= (int) $binding['binding_id'] ?>">
+                                    <input type="hidden" name="revision" value="<?= (int) $binding['revision'] ?>">
+                                    <?php if ($mode !== 'observe'): ?>
+                                        <button class="action-tertiary" type="submit" name="mode" value="observe">
+                                            <?= $escaper->escapeHtml(__('Observe Only')) ?>
+                                        </button>
+                                    <?php endif; ?>
+                                    <?php if ($mode !== 'disabled'): ?>
+                                        <button class="action-tertiary" type="submit" name="mode" value="disabled">
+                                            <?= $escaper->escapeHtml(__('Disable')) ?>
+                                        </button>
+                                    <?php endif; ?>
+                                </form>
+                                <?php if ($mode !== 'active'): ?>
+                                    <details>
+                                        <summary><?= $escaper->escapeHtml(__('Enable Queued Delivery')) ?></summary>
+                                        <form method="post" action="<?= $escaper->escapeUrl($listUrl) ?>">
+                                            <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                                            <input type="hidden" name="operation" value="mode">
+                                            <input type="hidden" name="mode" value="active">
+                                            <input type="hidden" name="binding_id"
+                                                   value="<?= (int) $binding['binding_id'] ?>">
+                                            <input type="hidden" name="revision"
+                                                   value="<?= (int) $binding['revision'] ?>">
+                                            <label class="kk-webhooks-check kk-webhooks-check-inline">
+                                                <input type="checkbox" name="confirm" value="1" required>
+                                                <span><?= $escaper->escapeHtml(__(
+                                                    'I reviewed the event fields and allow sending them '
+                                                    . 'to subscribed endpoints.'
+                                                )) ?></span>
+                                            </label>
+                                            <button type="submit" class="action-default action-secondary">
+                                                <?= $escaper->escapeHtml(__('Enable Delivery')) ?>
+                                            </button>
+                                        </form>
+                                    </details>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+        <?php if ($pages > 1): ?>
+            <nav class="kk-webhooks-pager" aria-label="<?= $escaper->escapeHtmlAttr(__('Binding pages')) ?>">
+                <span><?= $escaper->escapeHtml(__('Page %1 of %2', $page, $pages)) ?></span>
+                <div class="kk-webhooks-actions">
+                    <?php if ($page > 1): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getBindingsUrl(['page' => $page - 1] + $filters)) ?>">
+                            <?= $escaper->escapeHtml(__('Previous')) ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php if ($page < $pages): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getBindingsUrl(['page' => $page + 1] + $filters)) ?>">
+                            <?= $escaper->escapeHtml(__('Next')) ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+            </nav>
+        <?php endif; ?>
+    </section>
+</div>

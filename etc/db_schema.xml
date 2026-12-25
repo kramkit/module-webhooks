@@ -1,0 +1,172 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_webhook_endpoint" resource="default" engine="innodb" comment="Webhook Destinations">
+        <column xsi:type="int" name="endpoint_id" unsigned="true" nullable="false" identity="true" comment="Endpoint Id"/>
+        <column xsi:type="varchar" name="name" length="120" nullable="false" comment="Name"/>
+        <column xsi:type="varchar" name="host" length="253" nullable="false" comment="Host"/>
+        <column xsi:type="text" name="connection" nullable="false" comment="Connection"/>
+        <column xsi:type="smallint" name="has_bearer" unsigned="true" nullable="false" default="0" comment="Has Bearer"/>
+        <column xsi:type="text" name="topics" nullable="false" comment="Topics"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" default="0" comment="Store Id"/>
+        <column xsi:type="smallint" name="enabled" unsigned="true" nullable="false" default="0" comment="Enabled"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="1" comment="Revision"/>
+        <column xsi:type="int" name="route_version" unsigned="true" nullable="false" default="1" comment="Route Version"/>
+        <column xsi:type="text" name="policy" nullable="true" comment="Policy"/>
+        <column xsi:type="mediumtext" name="design" nullable="true" comment="Design"/>
+        <column xsi:type="int" name="failures" nullable="false" default="0" unsigned="true" comment="Failures"/>
+        <column xsi:type="datetime" name="blocked_until" nullable="true" comment="Blocked Until"/>
+        <column xsi:type="datetime" name="retry_after_until" nullable="true" comment="Receiver Pause Until"/>
+        <column xsi:type="bigint" name="last_claim" nullable="false" default="0" unsigned="true" comment="Last Claim"/>
+        <column xsi:type="bigint" name="rate_window" nullable="false" default="0" unsigned="true" comment="Rate Window"/>
+        <column xsi:type="int" name="rate_used" nullable="false" default="0" unsigned="true" comment="Rate Used"/>
+        <column xsi:type="int" name="start_order_id" nullable="false" default="0" unsigned="true" comment="Start Order Id"/>
+        <column xsi:type="int" name="scan_cursor" nullable="false" default="0" unsigned="true" comment="Scan Cursor"/>
+        <column xsi:type="datetime" name="last_alert" nullable="true" comment="Last Alert"/>
+        <column xsi:type="datetime" name="last_success" nullable="true" comment="Last Success"/>
+        <column xsi:type="datetime" name="last_queued" nullable="true" comment="Last Queued"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="endpoint_id"/></constraint>
+        <index referenceId="KRAMKIT_WEBHOOK_ENDPOINT_ENABLED_STORE_ID" indexType="btree"><column name="enabled"/><column name="store_id"/></index>
+    </table>
+    <table name="kramkit_webhook_delivery" resource="default" engine="innodb" comment="Queued Webhook Deliveries">
+        <column xsi:type="bigint" name="id" unsigned="true" nullable="false" identity="true" comment="Id"/>
+        <column xsi:type="varchar" name="event_id" nullable="true" length="32" comment="Event Id"/>
+        <column xsi:type="bigint" name="source_id" nullable="true" unsigned="true" comment="Source Id"/>
+        <column xsi:type="smallint" name="synthetic" nullable="false" default="0" unsigned="true" comment="Synthetic"/>
+        <column xsi:type="varchar" name="delivery_id" length="32" nullable="false" comment="Delivery Id"/>
+        <column xsi:type="int" name="endpoint_id" unsigned="true" nullable="false" comment="Endpoint Id"/>
+        <column xsi:type="int" name="route_version" unsigned="true" nullable="false" comment="Route Version"/>
+        <column xsi:type="varchar" name="topic" length="120" nullable="false" comment="Topic"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store Id"/>
+        <column xsi:type="varchar" name="creation_key" length="160" nullable="true" comment="Creation Key"/>
+        <column xsi:type="datetime" name="first_delivered_at" nullable="true" comment="First Acceptance"/>
+        <column xsi:type="datetime" name="replay_until" nullable="true" comment="Encrypted Replay Expiry"/>
+        <column xsi:type="mediumtext" name="payload" nullable="true" comment="Payload"/>
+        <column xsi:type="varchar" name="status" length="16" nullable="false" comment="Status"/>
+        <column xsi:type="int" name="attempts" unsigned="true" nullable="false" default="0" comment="Attempts"/>
+        <column xsi:type="smallint" name="cycle_attempts" unsigned="true" nullable="false" default="0" comment="Cycle Attempts"/>
+        <column xsi:type="varchar" name="lease_token" length="64" nullable="true" comment="Lease Token"/>
+        <column xsi:type="smallint" name="http_status" unsigned="true" nullable="false" default="0" comment="Http Status"/>
+        <column xsi:type="varchar" name="error_code" length="50" nullable="false" comment="Error Code"/>
+        <column xsi:type="datetime" name="available_at" nullable="false" comment="Available At"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <column xsi:type="datetime" name="updated_at" nullable="false" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KK_WEBHOOK_DELIVERY_ENDPOINT_ID_ENDPOINT_ENDPOINT_ID" table="kramkit_webhook_delivery" column="endpoint_id" referenceTable="kramkit_webhook_endpoint" referenceColumn="endpoint_id" onDelete="CASCADE"/>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_WEBHOOK_DELIVERY_DELIVERY_ID"><column name="delivery_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_CREATION_KEY"><column name="endpoint_id"/><column name="creation_key"/></constraint>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_STATUS_AVAILABLE_AT_ID" indexType="btree"><column name="status"/><column name="available_at"/><column name="id"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_STATUS_ID" indexType="btree"><column name="endpoint_id"/><column name="status"/><column name="id"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_STATUS_UPDATED_AT" indexType="btree"><column name="status"/><column name="updated_at"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_STATUS_AVAILABLE_AT" indexType="btree"><column name="endpoint_id"/><column name="status"/><column name="available_at"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_ENDPOINT_ID_TOPIC_SOURCE_ID" indexType="btree"><column name="endpoint_id"/><column name="topic"/><column name="source_id"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_EVENT_ID" indexType="btree"><column name="event_id"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_REPLAY_UNTIL" indexType="btree"><column name="replay_until"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DELIVERY_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+    </table>
+    <table name="kramkit_webhook_attempt" resource="default" engine="innodb" comment="Webhook Attempt Log">
+        <column xsi:type="bigint" name="delivery_row_id" unsigned="true" nullable="false" comment="Delivery Row Id"/>
+        <column xsi:type="smallint" name="redelivery" nullable="false" unsigned="true" default="0" comment="Manual Redelivery"/>
+        <column xsi:type="int" name="attempt_no" unsigned="true" nullable="false" comment="Attempt No"/>
+        <column xsi:type="smallint" name="http_status" unsigned="true" nullable="false" comment="Http Status"/>
+        <column xsi:type="varchar" name="error_code" length="50" nullable="false" comment="Error Code"/>
+        <column xsi:type="int" name="duration_ms" unsigned="true" nullable="false" comment="Duration Ms"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="delivery_row_id"/><column name="attempt_no"/></constraint>
+        <constraint xsi:type="foreign" referenceId="KK_WEBHOOK_ATTEMPT_DELIVERY_ROW_ID_DELIVERY_ID" table="kramkit_webhook_attempt" column="delivery_row_id" referenceTable="kramkit_webhook_delivery" referenceColumn="id" onDelete="CASCADE"/>
+        <index referenceId="KRAMKIT_WEBHOOK_ATTEMPT_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+    </table>
+    <table name="kramkit_webhook_audit" resource="default" engine="innodb" comment="Webhook Audit">
+        <column xsi:type="bigint" name="id" nullable="false" identity="true" unsigned="true" comment="Id"/>
+        <column xsi:type="int" name="endpoint_id" nullable="false" default="0" unsigned="true" comment="Endpoint Id"/>
+        <column xsi:type="varchar" name="actor" nullable="false" length="48" comment="Actor"/>
+        <column xsi:type="varchar" name="action" nullable="false" length="60" comment="Action"/>
+        <column xsi:type="varchar" name="reference" nullable="true" length="160" comment="Reference"/>
+        <column xsi:type="int" name="affected" nullable="false" default="0" unsigned="true" comment="Affected"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <index referenceId="KRAMKIT_WEBHOOK_AUDIT_ENDPOINT_ID_ID" indexType="btree"><column name="endpoint_id"/><column name="id"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_AUDIT_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+    </table>
+    <table name="kramkit_webhook_revision" resource="default" engine="innodb" comment="Webhook Revision">
+        <column xsi:type="int" name="endpoint_id" nullable="false" unsigned="true" comment="Endpoint Id"/>
+        <column xsi:type="int" name="revision" nullable="false" unsigned="true" comment="Revision"/>
+        <column xsi:type="mediumtext" name="definition" nullable="false" comment="Definition"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Created At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="endpoint_id"/><column name="revision"/></constraint>
+    </table>
+    <table name="kramkit_webhook_heartbeat" resource="default" engine="innodb" comment="Webhook Heartbeat">
+        <column xsi:type="varchar" name="task" nullable="false" length="32" comment="Task"/>
+        <column xsi:type="datetime" name="last_seen" nullable="false" comment="Last Seen"/>
+        <column xsi:type="varchar" name="note" nullable="false" length="80" comment="Note"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="task"/></constraint>
+    </table>
+    <table name="kramkit_webhook_validator" resource="default" engine="innodb" comment="Synchronous Webhook Validators">
+        <column xsi:type="int" name="validator_id" unsigned="true" nullable="false" identity="true" comment="Validator ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="1" comment="Configuration Revision"/>
+        <column xsi:type="varchar" name="name" length="100" nullable="false" comment="Name"/>
+        <column xsi:type="varchar" name="event" length="24" nullable="false" comment="Validation Event"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" default="0" comment="Store View"/>
+        <column xsi:type="smallint" name="position" unsigned="true" nullable="false" comment="Priority Slot"/>
+        <column xsi:type="varchar" name="mode" length="12" nullable="false" default="disabled" comment="Enforcement Mode"/>
+        <column xsi:type="varchar" name="change_field" length="32" nullable="false" default="" comment="Permitted Response Field"/>
+        <column xsi:type="varchar" name="route_codes" length="660" nullable="false" default="" comment="Allowed Fulfillment Routes"/>
+        <column xsi:type="varchar" name="sku_prefix" length="64" nullable="false" default="" comment="Optional SKU Prefix"/>
+        <column xsi:type="smallint" name="timeout_ms" nullable="false" unsigned="true" comment="Request Timeout"/>
+        <column xsi:type="varchar" name="host" length="253" nullable="false" comment="Public Host"/>
+        <column xsi:type="text" name="connection" nullable="false" comment="Encrypted Validation Connection"/>
+        <column xsi:type="text" name="addresses" nullable="true" comment="Validated Public DNS Snapshot"/>
+        <column xsi:type="datetime" name="expires_at" nullable="true" comment="DNS Snapshot Expiry"/>
+        <column xsi:type="int" name="failures" unsigned="true" nullable="false" default="0" comment="Consecutive Errors"/>
+        <column xsi:type="datetime" name="blocked_until" nullable="true" comment="Temporary Pause Deadline"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="validator_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_WEBHOOK_VALIDATOR_EVENT_STORE_ID_POSITION"><column name="event"/><column name="store_id"/><column name="position"/></constraint>
+        <index referenceId="KRAMKIT_WEBHOOK_VALIDATOR_EXPIRES_AT" indexType="btree"><column name="expires_at"/></index>
+    </table>
+    <table name="kramkit_webhook_decision" resource="default" engine="innodb" comment="Webhook Validation Decisions">
+        <column xsi:type="bigint" name="id" unsigned="true" nullable="false" identity="true" comment="ID"/>
+        <column xsi:type="int" name="validator_id" unsigned="true" nullable="false" comment="Validator ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" comment="Revision"/>
+        <column xsi:type="varchar" name="request_id" length="32" nullable="false" comment="Request ID"/>
+        <column xsi:type="varchar" name="event" length="24" nullable="false" comment="Validation Event"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store View"/>
+        <column xsi:type="varchar" name="mode" length="12" nullable="false" comment="Enforcement Mode"/>
+        <column xsi:type="varchar" name="outcome" length="24" nullable="false" comment="Effective Outcome"/>
+        <column xsi:type="varchar" name="reason" length="40" nullable="false" comment="Safe Reason Code"/>
+        <column xsi:type="smallint" name="http_status" unsigned="true" nullable="false" comment="HTTP Status"/>
+        <column xsi:type="int" name="duration_ms" unsigned="true" nullable="false" comment="Elapsed Milliseconds"/>
+        <column xsi:type="datetime" name="created_at" nullable="false" comment="Decision Time"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="id"/></constraint>
+        <index referenceId="KRAMKIT_WEBHOOK_DECISION_CREATED_AT" indexType="btree"><column name="created_at"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_DECISION_VALIDATOR_ID_ID" indexType="btree"><column name="validator_id"/><column name="id"/></index>
+    </table>
+    <table name="kramkit_webhook_cart" resource="default" engine="innodb" comment="Webhook Cart Activity">
+        <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" comment="Quote ID"/>
+        <column xsi:type="smallint" name="store_id" unsigned="true" nullable="false" comment="Store ID"/>
+        <column xsi:type="datetime" name="activity_at" nullable="false" comment="Last Activity"/>
+        <column xsi:type="datetime" name="expires_at" nullable="false" comment="Activity Expiry"/>
+        <column xsi:type="datetime" name="abandoned_at" nullable="true" comment="Abandonment Time"/>
+        <column xsi:type="varchar" name="cart_reference" length="32" nullable="true" comment="Opaque Cart Reference"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="quote_id"/></constraint>
+        <index referenceId="KRAMKIT_WEBHOOK_CART_STORE_ID_ABANDONED_AT_ACTIVITY_AT_QUOTE_ID" indexType="btree"><column name="store_id"/><column name="abandoned_at"/><column name="activity_at"/><column name="quote_id"/></index>
+        <index referenceId="KRAMKIT_WEBHOOK_CART_EXPIRES_AT_QUOTE_ID" indexType="btree"><column name="expires_at"/><column name="quote_id"/></index>
+    </table>
+    <table name="kramkit_webhook_binding" resource="default" engine="innodb" comment="Magento Event Bindings">
+        <column xsi:type="int" name="binding_id" unsigned="true" nullable="false" identity="true" comment="Binding ID"/>
+        <column xsi:type="int" name="revision" unsigned="true" nullable="false" default="1" comment="Binding Revision"/>
+        <column xsi:type="varchar" name="event_name" nullable="false" length="160" comment="Exact Magento Event"/>
+        <column xsi:type="varchar" name="topic" nullable="false" length="64" comment="Immutable Webhook Topic"/>
+        <column xsi:type="varchar" name="label" nullable="false" length="100" comment="Merchant Label"/>
+        <column xsi:type="varchar" name="store_path" nullable="false" length="256" comment="Store ID Path"/>
+        <column xsi:type="text" name="mapping" nullable="false" comment="Reviewed Field Mapping"/>
+        <column xsi:type="varchar" name="mode" length="12" nullable="false" default="disabled" comment="Capture Mode"/>
+        <column xsi:type="datetime" name="last_seen" nullable="true" comment="Last Dispatch"/>
+        <column xsi:type="varchar" name="last_result" length="32" nullable="true" comment="Last Result Code"/>
+        <column xsi:type="bigint" name="matched" unsigned="true" nullable="false" default="0" comment="Valid Projections"/>
+        <column xsi:type="bigint" name="skipped" unsigned="true" nullable="false" default="0" comment="Rejected Projections"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY"><column name="binding_id"/></constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_WEBHOOK_BINDING_TOPIC"><column name="topic"/></constraint>
+    </table>
+    <table name="sales_order" resource="sales" engine="innodb">
+        <column xsi:type="varchar" name="kramkit_fulfillment_route" length="32" nullable="true" comment="KramKit Fulfillment Route"/>
+    </table>
+</schema>

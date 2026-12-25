@@ -1,0 +1,208 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Delivery $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$delivery = $block->getDelivery();
+$attempts = $block->getAttempts();
+$filters = $block->getHistoryFilters();
+$status = $delivery['status'];
+$id = (int) $delivery['id'];
+$diagnostic = $block->diagnostic(
+    (string)($delivery['error_code'] ?? ''),
+    (int)($delivery['http_status'] ?? 0)
+);
+$controls = [];
+if ($block->canRetry() && $status === 'failed') {
+    $controls['retry'] = __('Retry Delivery');
+}
+if ($block->canCancelDelivery($status)) {
+    $controls['cancel'] = __('Cancel Delivery');
+}
+?>
+<div class="kk-webhooks">
+    <div class="kk-webhooks-page-actions">
+        <a class="action-default action-secondary" href="<?= $escaper->escapeUrl($block->getHistoryUrl($filters)) ?>">
+            <?= $escaper->escapeHtml(__('Back to Delivery History')) ?>
+        </a>
+        <?php foreach ($controls as $action => $label): ?>
+            <?php $actionUrl = $block->getUrl('kkwebhooks/manage/' . $action, ['_query' => $filters]); ?>
+            <form method="post" action="<?= $escaper->escapeUrl($actionUrl) ?>">
+                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="id" value="<?= (int) $id ?>">
+                <button class="<?= $action === 'retry' ? 'action-primary' : 'action-default action-secondary' ?>"
+                        type="submit"><?= $escaper->escapeHtml($label) ?></button>
+            </form>
+        <?php endforeach; ?>
+    </div>
+
+    <section aria-labelledby="kk-webhooks-delivery-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <div>
+                <h2 id="kk-webhooks-delivery-title"><?= $escaper->escapeHtml(__('Delivery #%1', $id)) ?></h2>
+                <p><?= $escaper->escapeHtml(__('All times are UTC.')) ?></p>
+            </div>
+            <span class="kk-webhooks-badge kk-webhooks-status-<?= $escaper->escapeHtmlAttr($status) ?>">
+                <?= $escaper->escapeHtml($block->statusLabel($status)) ?>
+            </span>
+        </div>
+        <dl class="kk-webhooks-details">
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Delivery ID')) ?></dt>
+                <dd><code class="kk-webhooks-break"><?= $escaper->escapeHtml($delivery['delivery_id']) ?></code></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Event ID')) ?></dt>
+                <dd><code class="kk-webhooks-break"><?= $escaper->escapeHtml($delivery['event_id'] ?? '') ?></code></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Event type')) ?></dt>
+                <dd>
+                    <?= $escaper->escapeHtml(!empty($delivery['synthetic']) ? __('Synthetic') : __('Live event')) ?>
+                </dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Endpoint')) ?></dt>
+                <dd>
+                    <?php if ($block->canManage()): ?>
+                        <a href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/edit', [
+                            'endpoint_id' => (int) $delivery['endpoint_id'],
+                        ])) ?>"><?= $escaper->escapeHtml($delivery['name']) ?></a>
+                    <?php else: ?>
+                        <?= $escaper->escapeHtml($delivery['name']) ?>
+                    <?php endif; ?>
+                </dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Event')) ?></dt>
+                <dd>
+                    <?= $escaper->escapeHtml($block->topicLabel($delivery['topic'])) ?>
+                    <code class="kk-webhooks-secondary"><?= $escaper->escapeHtml($delivery['topic']) ?></code>
+                </dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Store View')) ?></dt>
+                <dd><?= $escaper->escapeHtml($block->storeLabel((int) $delivery['store_id'])) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Queued At')) ?></dt>
+                <dd><?= $escaper->escapeHtml($delivery['created_at']) ?></dd>
+            </div>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Last Updated')) ?></dt>
+                <dd><?= $escaper->escapeHtml($delivery['updated_at']) ?></dd>
+            </div>
+            <?php if (in_array($status, ['pending', 'retry'], true)): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Eligible After')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($delivery['available_at']) ?></dd>
+                </div>
+            <?php endif; ?>
+            <div>
+                <dt><?= $escaper->escapeHtml(__('Attempts')) ?></dt>
+                <dd><?= (int) $delivery['attempts'] ?></dd>
+            </div>
+            <?php if ((int) $delivery['http_status'] > 0): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Last HTTP Status')) ?></dt>
+                    <dd><?= (int) $delivery['http_status'] ?></dd>
+                </div>
+            <?php endif; ?>
+            <?php if ($delivery['error_code'] !== ''): ?>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Last Error Code')) ?></dt>
+                    <dd><code class="kk-webhooks-break"><?= $escaper->escapeHtml($delivery['error_code']) ?></code></dd>
+                </div>
+            <?php endif; ?>
+            <?php if ($diagnostic !== ''): ?>
+                <div class="kk-webhooks-field-wide">
+                    <dt><?= $escaper->escapeHtml(__('Troubleshooting')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($diagnostic) ?></dd>
+                </div>
+            <?php endif; ?>
+        </dl>
+    </section>
+
+    <?php if ($block->canRedeliver()): ?>
+        <section class="kk-webhooks-panel" aria-labelledby="kk-webhooks-redelivery-title">
+            <h2 id="kk-webhooks-redelivery-title"><?= $escaper->escapeHtml(__('Redeliver a Successful Request')) ?></h2>
+            <p><?= $escaper->escapeHtml(__(
+                'First accepted at %1 UTC. The encrypted payload expires at %2 UTC.',
+                $delivery['first_delivered_at'],
+                $delivery['replay_until']
+            )) ?></p>
+            <p><?= $escaper->escapeHtml(__(
+                'This sends one more request with the original delivery ID and a fresh signature. '
+                . 'The receiver may repeat a business action. Check the result in the attempt log.'
+            )) ?></p>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl(
+                'kkwebhooks/manage/redeliver',
+                ['_query' => $filters]
+            )) ?>">
+                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="id" value="<?= (int) $id ?>">
+                <input type="hidden" name="attempts" value="<?= (int) $delivery['attempts'] ?>">
+                <input type="hidden" name="revision" value="<?= (int) $delivery['revision'] ?>">
+                <label>
+                    <input type="checkbox" name="confirm" value="1" required>
+                    <?= $escaper->escapeHtml(__('I checked the receiver and want to send the request again.')) ?>
+                </label>
+                <button type="submit" class="action-default action-secondary">
+                    <?= $escaper->escapeHtml(__('Queue One Redelivery')) ?>
+                </button>
+            </form>
+        </section>
+    <?php endif; ?>
+
+    <section aria-labelledby="kk-webhooks-attempts-title" class="kk-webhooks-panel">
+        <div class="kk-webhooks-panel-header">
+            <h2 id="kk-webhooks-attempts-title"><?= $escaper->escapeHtml(__('Attempt Log')) ?></h2>
+        </div>
+        <?php if ($attempts === []): ?>
+            <p class="kk-webhooks-empty">
+                <?= $escaper->escapeHtml(__('No attempts have been recorded for this delivery.')) ?>
+            </p>
+        <?php else: ?>
+            <div class="kk-webhooks-table-wrap" role="region"
+                 aria-labelledby="kk-webhooks-attempts-title" tabindex="0">
+                <table class="data-grid kk-webhooks-table">
+                    <thead>
+                        <tr>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Attempt')) ?></th>
+                            <th class="data-grid-th" scope="col">
+                                <?= $escaper->escapeHtml(__('Recorded At (UTC)')) ?>
+                            </th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('HTTP Status')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Error Code')) ?></th>
+                            <th class="data-grid-th" scope="col"><?= $escaper->escapeHtml(__('Duration')) ?></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($attempts as $attempt): ?>
+                            <tr>
+                                <th scope="row">
+                                    <?= (int) $attempt['attempt_no'] ?>
+                                    <?php if (!empty($attempt['redelivery'])): ?>
+                                        <?= $escaper->escapeHtml(__('Redelivery')) ?>
+                                    <?php endif; ?>
+                                </th>
+                                <td class="kk-webhooks-time"><?= $escaper->escapeHtml($attempt['created_at']) ?></td>
+                                <td><?= (int) $attempt['http_status'] > 0 ? (int) $attempt['http_status'] : '—' ?></td>
+                                <td>
+                                    <?php if ($attempt['error_code'] !== ''): ?>
+                                        <code class="kk-webhooks-break">
+                                            <?= $escaper->escapeHtml($attempt['error_code']) ?>
+                                        </code>
+                                    <?php else: ?>
+                                        —
+                                    <?php endif; ?>
+                                </td>
+                                <td><?= $escaper->escapeHtml(__('%1 ms', (int) $attempt['duration_ms'])) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    </section>
+</div>

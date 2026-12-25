@@ -1,0 +1,109 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$selected = (int)$block->getData('selected');
+$profiles = array_column($block->getData('endpoints'), null, 'endpoint_id');
+$current = $profiles[$selected] ?? null;
+?>
+<div class="kk-webhooks">
+    <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/index')) ?>">
+        <?= $escaper->escapeHtml(__('Back to Webhooks')) ?>
+    </a>
+    <section class="kk-webhooks-panel">
+        <h2><?= $escaper->escapeHtml(__('Import a profile')) ?></h2>
+        <p>
+            <?= $escaper->escapeHtml(__(
+                'Profiles include mappings, literals, conditions and delivery settings. '
+                . 'Review them for sensitive values before sharing. '
+                . 'URLs, authentication, signing secrets and active status are excluded.'
+            )) ?>
+        </p>
+        <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/edit')) ?>">
+            <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+            <label class="kk-webhooks-field"><?= $escaper->escapeHtml(__('Paste a Webhooks JSON profile')) ?>
+                <textarea class="admin__control-textarea" rows="4" name="profile"
+                          required maxlength="150000"></textarea>
+            </label>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Review new endpoint')) ?></button>
+        </form>
+    </section>
+    <section class="kk-webhooks-panel">
+        <h2><?= $escaper->escapeHtml(__('Saved revisions')) ?></h2>
+        <?php foreach ($profiles as $item): ?>
+            <a class="action-secondary"
+               href="<?= $escaper->escapeUrl($block->getUrl('*/*/profiles', [
+                   'endpoint_id' => $item['endpoint_id'],
+               ])) ?>">
+                <?= $escaper->escapeHtml($item['name']) ?>
+            </a>
+        <?php endforeach; ?>
+        <?php if ($current): ?>
+            <h3><?= $escaper->escapeHtml(__('%1 · Current revision %2', $current['name'], $current['revision'])) ?></h3>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/profiles')) ?>">
+                <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+                <input type="hidden" name="endpoint_id" value="<?= (int)$selected ?>">
+                <input type="hidden" name="revision" value="<?= (int)$current['revision'] ?>">
+                <select name="source_revision" class="admin__control-select"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Revision')) ?>">
+                    <?php $versions = $block->getData('versions') ?: [
+                        ['revision' => 0, 'created_at' => __('Current')],
+                    ]; ?>
+                    <?php foreach ($versions as $version): ?>
+                        <option value="<?= (int)$version['revision'] ?>">
+                            <?= $escaper->escapeHtml(__(
+                                '#%1 · %2 UTC',
+                                $version['revision'],
+                                $version['created_at']
+                            )) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+                <button type="submit" name="operation" value="export">
+                    <?= $escaper->escapeHtml(__('Download JSON')) ?>
+                </button>
+                <button type="submit" name="operation" value="copy"
+                        formaction="<?= $escaper->escapeUrl($block->getUrl('*/*/edit')) ?>">
+                    <?= $escaper->escapeHtml(__('Duplicate as draft')) ?>
+                </button>
+                <p>
+                    <label>
+                        <input type="checkbox" name="confirm" value="1">
+                        <?= $escaper->escapeHtml(__(
+                            'I understand that restoring pauses this endpoint and keeps the current connection. '
+                            . 'A route change cancels queued and failed deliveries.'
+                        )) ?>
+                    </label>
+                </p>
+                <button type="submit" name="operation" value="restore">
+                    <?= $escaper->escapeHtml(__('Restore as a new revision')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+    </section>
+    <section class="kk-webhooks-panel">
+        <h2><?= $escaper->escapeHtml(__('Last 50 actions')) ?></h2>
+        <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/profiles')) ?>">
+            <?= $escaper->escapeHtml(__('Show all endpoints')) ?>
+        </a>
+        <table class="data-grid">
+            <thead><tr>
+                <?php foreach ([
+                    __('Time (UTC)'), __('Actor'), __('Endpoint'), __('Action'), __('Reference'), __('Affected'),
+                ] as $label): ?>
+                    <th class="data-grid-th"><?= $escaper->escapeHtml($label) ?></th>
+                <?php endforeach; ?>
+            </tr></thead>
+            <tbody>
+                <?php foreach ($block->getData('entries') as $entry): ?>
+                    <tr>
+                        <?php foreach ([
+                            'created_at', 'actor', 'endpoint_id', 'action', 'reference', 'affected',
+                        ] as $field): ?>
+                            <td><?= $escaper->escapeHtml($entry[$field]) ?></td>
+                        <?php endforeach; ?>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </section>
+</div>

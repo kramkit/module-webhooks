@@ -1,0 +1,66 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="KramKit\Webhooks\Api\ManagementInterface" type="KramKit\Webhooks\Model\Api\Management"/>
+    <preference for="KramKit\Webhooks\Api\Data\EndpointInputInterface" type="KramKit\Webhooks\Model\Api\EndpointInput"/>
+    <preference for="KramKit\Webhooks\Api\EventPublisherInterface"
+                type="KramKit\Webhooks\Model\Event\CustomPublisher"/>
+    <type name="Magento\Inventory\Model\ResourceModel\SourceItem\SaveMultiple">
+        <plugin name="kramkit_webhooks_source_save" type="KramKit\Webhooks\Plugin\CaptureSourceItems"/>
+    </type>
+    <type name="Magento\Inventory\Model\ResourceModel\SourceItem\DeleteMultiple">
+        <plugin name="kramkit_webhooks_source_delete" type="KramKit\Webhooks\Plugin\CaptureSourceDeletion"/>
+    </type>
+    <type name="Magento\InventoryReservations\Model\ResourceModel\SaveMultiple">
+        <plugin name="kramkit_webhooks_reservations" type="KramKit\Webhooks\Plugin\CaptureReservations"/>
+    </type>
+    <type name="Magento\InventoryIndexer\Model\Queue\UpdateIndexSalabilityStatus\IndexProcessor">
+        <plugin name="kramkit_webhooks_salability" type="KramKit\Webhooks\Plugin\CaptureSalability"/>
+    </type>
+    <type name="Magento\Catalog\Model\ResourceModel\Product\Action">
+        <plugin name="kramkit_webhooks_mass_product" type="KramKit\Webhooks\Plugin\CaptureMassProduct"/>
+    </type>
+    <type name="Magento\ImportExport\Model\Import">
+        <plugin name="kramkit_webhooks_import_completion" type="KramKit\Webhooks\Plugin\CaptureImportCompletion"/>
+    </type>
+    <type name="KramKit\OrderExport\Model\Export">
+        <plugin name="kramkit_webhooks_order_export" type="KramKit\Webhooks\Plugin\OrderExportBridge"/>
+    </type>
+    <type name="KramKit\CheckoutFields\Model\Projection">
+        <plugin name="kramkit_webhooks_checkout_fields" type="KramKit\Webhooks\Plugin\CheckoutFieldsBridge"/>
+    </type>
+    <type name="KramKit\ProductFeed\Model\Profiles">
+        <plugin name="kramkit_webhooks_product_feed" type="KramKit\Webhooks\Plugin\ProductFeedBridge"/>
+    </type>
+    <type name="KramKit\StoreHealth\Model\History">
+        <plugin name="kramkit_webhooks_store_health" type="KramKit\Webhooks\Plugin\StoreHealthBridge"/>
+    </type>
+    <type name="Magento\Framework\Console\CommandList">
+        <arguments>
+            <argument name="commands" xsi:type="array">
+                <item name="kramkit_webhooks" xsi:type="object">KramKit\Webhooks\Console\WebhooksCommand</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="KramKit\StoreHealth\Model\Collector">
+        <arguments>
+            <argument name="probes" xsi:type="array">
+                <item name="webhooks" xsi:type="object">KramKit\Webhooks\Model\HealthProbe</item>
+            </argument>
+        </arguments>
+    </type>
+    <type name="Magento\Framework\Event\Manager">
+        <plugin name="kramkit_webhooks_native_events" type="KramKit\Webhooks\Plugin\NativeEvents" sortOrder="5"/>
+    </type>
+    <type name="KramKit\Webhooks\Plugin\NativeEvents">
+        <arguments>
+            <argument name="registry" xsi:type="object">KramKit\Webhooks\Model\Native\Registry\Proxy</argument>
+            <argument name="capture" xsi:type="object">KramKit\Webhooks\Model\Native\Capture\Proxy</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\Webhooks\Model\Event\Catalog">
+        <arguments>
+            <argument name="registry" xsi:type="object">KramKit\Webhooks\Model\Native\Registry\Proxy</argument>
+        </arguments>
+    </type>
+</config>

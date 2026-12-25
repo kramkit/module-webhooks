@@ -1,0 +1,307 @@
+<?php
+declare(strict_types=1);
+
+/** @var \KramKit\Webhooks\Block\Adminhtml\Endpoint $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$endpoint = $block->getEndpoint();
+$transport = $block->getTransportSettings();
+$endpointId = (int) $endpoint['endpoint_id'];
+$storeId = (int) $endpoint['store_id'];
+$stores = $block->getStoreViews();
+$isNew = $endpointId === 0;
+$secretHelp = $isNew
+    ? __(
+        'Use 32 to 128 printable ASCII characters without spaces. '
+        . 'The receiver uses this secret to verify signatures.'
+    )
+    : __(
+        'Use 32 to 128 printable ASCII characters without spaces. '
+        . 'Leave blank to keep the current secret. Enter a new secret when changing the delivery URL.'
+    );
+?>
+<div class="kk-webhooks kk-webhooks-edit">
+    <form method="post" autocomplete="off"
+          action="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/save')) ?>">
+        <?= /* @noEscape */ $block->getBlockHtml('formkey') ?>
+        <input type="hidden" name="endpoint_id" value="<?= (int) $endpointId ?>">
+        <input type="hidden" name="revision" value="<?= (int) $endpoint['revision'] ?>">
+
+        <div class="kk-webhooks-page-actions">
+            <?php if ($block->canView()): ?>
+                <a class="action-default action-secondary"
+                   href="<?= $escaper->escapeUrl($block->getUrl('kkwebhooks/manage/index')) ?>">
+                    <?= $escaper->escapeHtml(__('Back to Webhooks')) ?>
+                </a>
+            <?php endif; ?>
+            <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Save Endpoint')) ?></button>
+        </div>
+
+        <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+            <legend><?= $escaper->escapeHtml(__('Destination')) ?></legend>
+            <div class="kk-webhooks-form-grid">
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-endpoint-name">
+                        <?= $escaper->escapeHtml(__('Name')) ?>
+                    </label>
+                    <input class="admin__control-text" type="text" id="kk-endpoint-name" name="name"
+                           value="<?= $escaper->escapeHtmlAttr($endpoint['name']) ?>"
+                           aria-describedby="kk-endpoint-name-help" required>
+                    <p class="kk-webhooks-hint" id="kk-endpoint-name-help">
+                        <?= $escaper->escapeHtml(__('Use up to 120 characters.')) ?>
+                    </p>
+                </div>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-endpoint-enabled">
+                        <?= $escaper->escapeHtml(__('Status')) ?>
+                    </label>
+                    <select class="admin__control-select" id="kk-endpoint-enabled" name="enabled"
+                            aria-describedby="kk-endpoint-enabled-help">
+                        <option value="1" <?= $endpoint['enabled'] ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('Enabled')) ?>
+                        </option>
+                        <option value="0" <?= $endpoint['enabled'] ? '' : 'selected' ?>>
+                            <?= $escaper->escapeHtml(__('Paused')) ?>
+                        </option>
+                    </select>
+                    <p class="kk-webhooks-hint" id="kk-endpoint-enabled-help">
+                        <?= $escaper->escapeHtml(__(
+                            'Pausing stops new events and holds queued deliveries until the endpoint is enabled again.'
+                        )) ?>
+                    </p>
+                </div>
+                <?php if (!$isNew): ?>
+                    <div class="kk-webhooks-field kk-webhooks-field-wide">
+                        <span class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Current Host')) ?></span>
+                        <span class="kk-webhooks-break"><?= $escaper->escapeHtml($endpoint['host']) ?></span>
+                    </div>
+                <?php endif; ?>
+                <div class="kk-webhooks-field kk-webhooks-field-wide">
+                    <label class="kk-webhooks-field-label" for="kk-endpoint-url">
+                        <?= $escaper->escapeHtml($isNew ? __('HTTPS URL') : __('Replacement HTTPS URL')) ?>
+                    </label>
+                    <input class="admin__control-text" type="url" id="kk-endpoint-url" name="url"
+                           maxlength="2048" autocomplete="off" spellcheck="false"
+                           aria-describedby="kk-endpoint-url-help" <?= $isNew ? 'required' : '' ?>>
+                    <p class="kk-webhooks-hint" id="kk-endpoint-url-help">
+                        <?= $escaper->escapeHtml($isNew
+                            ? __('Enter a public HTTPS destination on port 443.')
+                            : __(
+                                'Leave blank to keep the current destination. '
+                                . 'Replacing it cancels queued and failed deliveries.'
+                            )) ?>
+                        <?php if ($endpoint['has_bearer']): ?>
+                            <?= $escaper->escapeHtml(__(
+                                'Replace or remove the saved bearer token when changing the URL.'
+                            )) ?>
+                        <?php endif; ?>
+                    </p>
+                </div>
+            </div>
+        </fieldset>
+
+        <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+            <legend><?= $escaper->escapeHtml(__('Subscription')) ?></legend>
+            <div class="kk-webhooks-form-grid">
+                <div class="kk-webhooks-field kk-webhooks-field-wide">
+                    <label class="kk-webhooks-field-label" for="kk-endpoint-store">
+                        <?= $escaper->escapeHtml(__('Store View')) ?>
+                    </label>
+                    <select class="admin__control-select" id="kk-endpoint-store" name="store_id"
+                            aria-describedby="kk-endpoint-store-help" required>
+                        <option value="0"><?= $escaper->escapeHtml($block->storeLabel(0, true)) ?></option>
+                        <?php if ($storeId > 0 && !isset($stores[$storeId])): ?>
+                            <option value="<?= (int) $storeId ?>" selected>
+                                <?= $escaper->escapeHtml($block->storeLabel($storeId, true)) ?>
+                            </option>
+                        <?php endif; ?>
+                        <?php foreach ($stores as $id => $name): ?>
+                            <option value="<?= (int) $id ?>" <?= $storeId === $id ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($name) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="kk-webhooks-hint" id="kk-endpoint-store-help">
+                        <?= $escaper->escapeHtml(__(
+                            'A specific store view receives only events from that view. '
+                            . 'Choose all store views to receive global events.'
+                        )) ?>
+                    </p>
+                </div>
+                <fieldset class="kk-webhooks-check-group kk-webhooks-field-wide"
+                          aria-describedby="kk-endpoint-topics-help">
+                    <legend class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Events')) ?></legend>
+                    <p class="kk-webhooks-hint" id="kk-endpoint-topics-help">
+                        <?= $escaper->escapeHtml($isNew
+                            ? __('Select at least one event.')
+                            : __(
+                                'Select at least one event. '
+                                . 'Changing the store view or events cancels queued and failed deliveries.'
+                            )) ?>
+                    </p>
+                    <div class="kk-webhooks-check-grid">
+                        <?php foreach ($block->getTopics() as $topic => $label): ?>
+                            <label class="kk-webhooks-check">
+                                <input type="checkbox" name="topics[]" value="<?= $escaper->escapeHtmlAttr($topic) ?>"
+                                    <?= in_array($topic, $endpoint['topics'], true) ? 'checked' : '' ?>>
+                                <span>
+                                    <?= $escaper->escapeHtml(__($label)) ?>
+                                    <code class="kk-webhooks-secondary"><?= $escaper->escapeHtml($topic) ?></code>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </div>
+                </fieldset>
+            </div>
+        </fieldset>
+
+        <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+            <legend><?= $escaper->escapeHtml(__('Signing and Authentication')) ?></legend>
+            <div class="kk-webhooks-form-grid">
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-endpoint-secret">
+                        <?= $escaper->escapeHtml($isNew ? __('Signing Secret') : __('Replacement Signing Secret')) ?>
+                    </label>
+                    <input class="admin__control-text" type="password" id="kk-endpoint-secret" name="secret"
+                           maxlength="128" autocomplete="new-password" spellcheck="false"
+                           minlength="32" aria-describedby="kk-endpoint-secret-help" <?= $isNew ? 'required' : '' ?>>
+                    <p class="kk-webhooks-hint" id="kk-endpoint-secret-help">
+                        <?= $escaper->escapeHtml($secretHelp) ?>
+                    </p>
+                </div>
+                <?= /* @noEscape */ $block->getChildHtml('authentication') ?>
+            </div>
+        </fieldset>
+        <?= /* @noEscape */ $block->getChildHtml('operations') ?>
+
+        <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+            <legend><?= $escaper->escapeHtml(__('Request and Redelivery')) ?></legend>
+            <div class="kk-webhooks-form-grid">
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-webhooks-http-method">
+                        <?= $escaper->escapeHtml(__('HTTP Method')) ?>
+                    </label>
+                    <select class="admin__control-select" id="kk-webhooks-http-method" name="settings[http_method]"
+                            aria-describedby="kk-webhooks-http-method-help">
+                        <?php foreach ($block->getHttpMethods() as $method): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($method) ?>"
+                                <?= $transport['http_method'] === $method ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($method) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p class="kk-webhooks-hint" id="kk-webhooks-http-method-help">
+                        <?= $escaper->escapeHtml(__('Changing the method cancels queued and failed deliveries.')) ?>
+                    </p>
+                </div>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-webhooks-payload-format">
+                        <?= $escaper->escapeHtml(__('Payload Format')) ?>
+                    </label>
+                    <select class="admin__control-select" id="kk-webhooks-payload-format"
+                            name="settings[payload_format]" aria-describedby="kk-webhooks-payload-format-help">
+                        <option value="json" <?= $transport['payload_format'] === 'json' ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('JSON')) ?>
+                        </option>
+                        <option value="form" <?= $transport['payload_format'] === 'form' ? 'selected' : '' ?>>
+                            <?= $escaper->escapeHtml(__('URL-encoded Form')) ?>
+                        </option>
+                    </select>
+                    <p class="kk-webhooks-hint" id="kk-webhooks-payload-format-help">
+                        <?= $escaper->escapeHtml(__(
+                            'For forms, each top-level payload field becomes a form field. '
+                            . 'Changing the format cancels queued and failed deliveries.'
+                        )) ?>
+                    </p>
+                </div>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-webhooks-timeout-ms">
+                        <?= $escaper->escapeHtml(__('Receiver Timeout (Milliseconds)')) ?>
+                    </label>
+                    <input type="number" class="admin__control-text" id="kk-webhooks-timeout-ms"
+                           name="settings[timeout_ms]" min="1" max="<?= (int)$block->getMaxTimeoutMs() ?>"
+                           value="<?= (int)$transport['timeout_ms'] ?>" required>
+                </div>
+                <div class="kk-webhooks-field">
+                    <label class="kk-webhooks-field-label" for="kk-webhooks-replay-hours">
+                        <?= $escaper->escapeHtml(__('Successful Payload Retention (Hours)')) ?>
+                    </label>
+                    <input type="number" class="admin__control-text" id="kk-webhooks-replay-hours"
+                           name="settings[replay_hours]" min="0" max="168"
+                           value="<?= (int)$transport['replay_hours'] ?>"
+                           aria-describedby="kk-webhooks-replay-hours-help" required>
+                    <p class="kk-webhooks-hint" id="kk-webhooks-replay-hours-help">
+                        <?= $escaper->escapeHtml(__(
+                            'Keep successful payloads encrypted for manual redelivery. '
+                            . 'Zero erases them immediately. Maximum 168 hours.'
+                        )) ?>
+                    </p>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="kk-webhooks-designer" data-mage-init="<?= $escaper->escapeHtmlAttr($block->getDesignerInit()) ?>">
+            <input type="hidden" name="design_json" value="<?= $escaper->escapeHtmlAttr(
+                json_encode($endpoint['design'] ?? [], JSON_THROW_ON_ERROR)
+            ) ?>">
+            <noscript>
+                <p class="kk-webhooks-hint">
+                    <?= $escaper->escapeHtml(__('Enable JavaScript to edit conditions and payloads.')) ?>
+                </p>
+            </noscript>
+            <div class="kk-designer-panels" hidden>
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Conditions')) ?></legend>
+                    <p class="kk-webhooks-hint"><?= $escaper->escapeHtml(__(
+                        'Group conditions with All (AND) or Any (OR). '
+                        . 'For line fields, each condition checks all lines independently.'
+                    )) ?></p>
+                    <div data-kk-rules></div>
+                </fieldset>
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('JSON Payload')) ?></legend>
+                    <p class="kk-webhooks-hint"><?= $escaper->escapeHtml(__(
+                        'The standard event envelope is used until you build or apply a custom mapping.'
+                    )) ?></p>
+                    <div class="kk-designer-recipe">
+                        <label class="kk-webhooks-field" for="kk-designer-recipe">
+                            <span class="kk-webhooks-field-label">
+                                <?= $escaper->escapeHtml(__('Connector recipe')) ?>
+                            </span>
+                            <select class="admin__control-select" id="kk-designer-recipe" data-kk-recipes></select>
+                        </label>
+                        <button type="button" class="action-secondary" data-kk-apply disabled>
+                            <?= $escaper->escapeHtml(__('Apply Recipe')) ?>
+                        </button>
+                        <p class="kk-webhooks-hint" data-kk-recipe-help aria-live="polite"></p>
+                    </div>
+                    <div data-kk-mapping></div>
+                </fieldset>
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Privacy')) ?></legend>
+                    <p class="kk-webhooks-hint"><?= $escaper->escapeHtml(__(
+                        'Mask replaces a field value with [redacted]. Omit removes the field from the outgoing payload.'
+                    )) ?></p>
+                    <div data-kk-privacy></div>
+                </fieldset>
+                <fieldset class="kk-webhooks-panel kk-webhooks-fieldset">
+                    <legend><?= $escaper->escapeHtml(__('Sample Preview')) ?></legend>
+                    <p class="kk-webhooks-hint"><?= $escaper->escapeHtml(__(
+                        'Preview this draft with synthetic data. Save the endpoint to apply changes.'
+                    )) ?></p>
+                    <div class="kk-designer-toolbar">
+                        <label class="kk-webhooks-field" for="kk-designer-topic">
+                            <span class="kk-webhooks-field-label"><?= $escaper->escapeHtml(__('Sample event')) ?></span>
+                            <select class="admin__control-select" id="kk-designer-topic" data-kk-topic></select>
+                        </label>
+                        <button type="button" class="action-secondary" data-kk-preview>
+                            <?= $escaper->escapeHtml(__('Preview Draft')) ?>
+                        </button>
+                    </div>
+                    <p class="kk-designer-status" data-kk-status role="status"></p>
+                    <div class="kk-designer-results" data-kk-results></div>
+                </fieldset>
+            </div>
+        </div>
+
+    </form>
+</div>

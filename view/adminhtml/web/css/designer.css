@@ -1,0 +1,144 @@
+.kk-webhooks [hidden] {
+    display: none !important;
+}
+
+.kk-designer-panels,
+.kk-designer-node-list,
+.kk-designer-results {
+    display: grid;
+    gap: 1.3rem;
+    min-width: 0;
+}
+
+.kk-designer-panels {
+    gap: 2rem;
+}
+
+.kk-designer-toolbar,
+.kk-designer-recipe,
+.kk-designer-badges {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: .7rem 1.2rem;
+}
+
+.kk-designer-toolbar,
+.kk-designer-recipe,
+.kk-designer-sample-fields,
+.kk-designer-run {
+    margin-top: 1.2rem;
+}
+
+.kk-designer-toolbar .kk-webhooks-field,
+.kk-designer-recipe .kk-webhooks-field {
+    flex: 1 1 19rem;
+}
+
+.kk-designer-toolbar .action-tertiary,
+.kk-designer-condition .action-tertiary {
+    margin: 0 0 .5rem;
+    padding: 0;
+}
+
+.kk-designer-recipe .kk-webhooks-hint {
+    flex-basis: 100%;
+}
+
+.kk-designer-group,
+.kk-designer-result {
+    background-color: #fff;
+    border: 1px solid var(--kk-webhooks-border);
+    border-radius: 4px;
+    margin-top: 1.2rem;
+    min-width: 0;
+    padding: 1.2rem;
+}
+
+.kk-designer-group > .kk-designer-toolbar:first-child {
+    margin-top: 0;
+}
+
+.kk-designer-children {
+    border-left: 2px solid var(--kk-webhooks-border);
+    margin: 1rem 0 0;
+    min-width: 0;
+    padding: 0 0 .3rem 1rem;
+}
+
+.kk-designer-children > .action-secondary,
+.kk-designer-panels [data-kk-mapping] > button,
+.kk-designer-panels [data-kk-privacy] > button,
+.kk-designer-panels [data-kk-rules] > button {
+    margin-top: 1.1rem;
+}
+
+.kk-designer-condition {
+    background: var(--kk-webhooks-surface);
+    border-radius: 4px;
+    margin: .7rem 0;
+    padding: .9rem;
+}
+
+.kk-designer-controls,
+.kk-designer-node {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+    min-width: 0;
+}
+
+.kk-designer-node {
+    grid-template-columns: minmax(0, 1fr);
+    margin-top: 1rem;
+}
+
+.kk-designer-controls .admin__control-textarea,
+.kk-designer-node .admin__control-textarea {
+    min-height: 5rem;
+    resize: vertical;
+    width: 100%;
+}
+
+.kk-designer-result h3 {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.kk-designer-status {
+    margin: 1rem 0 0;
+}
+
+.kk-designer-badges,
+.kk-designer-json {
+    margin-top: 1rem;
+}
+
+.kk-designer-json summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.kk-designer-json pre {
+    background: var(--kk-webhooks-surface);
+    border: 1px solid var(--kk-webhooks-border);
+    border-radius: 4px;
+    margin: .8rem 0 0;
+    max-height: 32rem;
+    overflow: auto;
+    padding: 1rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+    .kk-designer-group,
+    .kk-designer-result,
+    .kk-designer-condition {
+        padding: .7rem;
+    }
+
+    .kk-designer-children {
+        padding-left: .4rem;
+    }
+}

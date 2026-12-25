@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_webhooks>
+            <cart>
+                <enabled>0</enabled>
+                <inactivity_minutes>60</inactivity_minutes>
+            </cart>
+            <alerts>
+                <email_enabled>0</email_enabled>
+                <sender_identity>general</sender_identity>
+            </alerts>
+        </kramkit_webhooks>
+    </default>
+</config>
