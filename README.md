@@ -1,5 +1,7 @@
 # KramKit Webhooks for Magento 2
 
+> [Guide](https://kramkit.com/extensions/webhooks/#guide-2.4.0) · [Screenshots](https://kramkit.com/extensions/webhooks/#extension-screenshots-title) · [Installation](https://kramkit.com/extensions/webhooks/#installation) · [Check compatibility](https://kramkit.com/tools/compatibility/) · [Request a free assessment](https://kramkit.com/assessment/?service=install&module=webhooks)
+
 Send signed JSON or form notifications from Magento to a warehouse, ERP, CRM, chat channel or automation workflow. Build a payload from order lines, preview which receivers match an order, and recover failed or missing deliveries from Magento Admin.
 
 Check a cart addition or order submission with a trusted HTTPS service before Magento proceeds. Start with a labeled test while the rule is disabled, then observe real decisions before enforcing them. See [Synchronous validation](docs/Validation.md).
